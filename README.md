@@ -70,6 +70,7 @@ Execute no SQL Editor do Supabase, nesta ordem, os arquivos de `lib/supabase/`:
 6. `migration_harden.sql`
 7. `migration_card_bills.sql`
 8. `migration_commercial.sql`
+9. `migration_salary.sql` (planejamento de salário; sem ela, a tela Salário avisa que não está disponível)
 
 Sem `migration_card_bills.sql`, as faturas de cartão somem sem nenhum aviso, porque o código tolera a falta da tabela. `migration_commercial.sql` depende dela e de `public.handle_updated_at`, criada em `schema.sql`.
 
@@ -138,6 +139,7 @@ O código é o mesmo no teste e no lançamento: os serviços ligam pelas variáv
    | --- | --- |
    | `NEXT_PUBLIC_APP_URL` | Endereço público do app, usado nos e-mails |
    | `CRON_SECRET` | Protege a rotina diária de lembretes |
+   | `SALARY_ENCRYPTION_KEY` | Cifra o salário no banco. Gere com `openssl rand -base64 32` e não troque depois: os salários salvos ficariam ilegíveis |
    | `PLUGGY_ENVIRONMENT` | `production`. Só o valor exato `sandbox` mostra os bancos de teste, inclusive em desenvolvimento, e para todos os usuários |
    | `RESEND_API_KEY`, `EMAIL_FROM` | Envio de e-mails, com domínio verificado no Resend |
    | `PUSH_REMINDERS_ENABLED` | `true` liga os lembretes no celular, depois de `migration_commercial.sql`. A rotina diária envia os lembretes mesmo sem e-mail configurado |
