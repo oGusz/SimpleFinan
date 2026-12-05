@@ -11,6 +11,7 @@ import { OnboardingChecklist } from '@/components/onboarding-checklist'
 import { BillAlerts, monthComparisonFootnote, OpenFinanceOverview } from '@/components/home-insights'
 import { FinancialGoalsSection } from '@/components/goals/FinancialGoalsSection'
 import { GamificationCard } from '@/components/gamification-card'
+import { SalaryHomeCard } from '@/components/salary/salary-home-card'
 import { MonthSelector } from '@/components/month-selector'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { Button } from '@/components/ui/button'
@@ -298,6 +299,8 @@ export default function Page() {
               headerSlot={<MonthSelector currentDate={currentDate} onChangeDate={setCurrentDate} />}
             />
           </section>
+
+          <SalaryHomeCard ready={Boolean(dataForMonth)} />
 
           {goals === null ? (
             <BlockNotice onRetry={() => refreshDashboard()}>Não foi possível carregar suas metas.</BlockNotice>
