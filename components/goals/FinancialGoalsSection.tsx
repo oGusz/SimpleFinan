@@ -12,7 +12,7 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { useToast } from '@/components/ui/toast'
 import { todayInBrazil } from '@/lib/finance-insights'
 import { formatBRL, formatDate, formatPercent, plural } from '@/lib/format'
-import { GOAL_CATEGORIES, normalizeGoalCategory } from '@/lib/goal-categories'
+import { GOAL_CATEGORIES, isIncomeGoal, normalizeGoalCategory } from '@/lib/goal-categories'
 import { refreshGamification } from '@/components/gamification-data'
 
 const SAVE_FAILED = 'Não foi possível salvar. Verifique a conexão e tente de novo.'
@@ -199,7 +199,9 @@ function GoalItem({
   )
 }
 
-export function FinancialGoalsSection({ goals, onRefresh, compact = false }: FinancialGoalsSectionProps) {
+export function FinancialGoalsSection({ goals: allGoals, onRefresh, compact = false }: FinancialGoalsSectionProps) {
+  // Renda passiva mede proventos por mês, não dinheiro guardado: fica só na tela de Metas.
+  const goals = allGoals.filter((goal) => !isIncomeGoal(goal.category))
   const { toast } = useToast()
   const { open: openQuickAdd, notifyDataChanged } = useQuickAdd()
 

@@ -31,6 +31,7 @@ import { hasPremiumAccess } from '@/lib/plans'
 import { retryFailedImports } from '@/lib/pluggy/server'
 import { syncCvmAnnouncements, type CvmSyncResult } from '@/lib/cvm-sync'
 import { syncFiiMonthly, type FiiSyncResult } from '@/lib/fii-sync'
+import { syncTreasuryRates, type TreasurySyncResult } from '@/lib/treasury-sync'
 import { runGamificationJobs, type GamificationJobsResult } from '@/lib/gamification-jobs'
 import { runMarketJobs, type MarketJobsResult } from '@/lib/market-jobs'
 import { isPushEnabled, sendPushToUser } from '@/lib/push'
@@ -497,10 +498,20 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const runTreasury = async (): Promise<TreasurySyncResult | 'falhou'> => {
+    try {
+      return await syncTreasuryRates(admin)
+    } catch (error) {
+      console.error('[Cron] Falha ao atualizar as taxas do Tesouro:', error)
+      return 'falhou'
+    }
+  }
+
   if (!emailEnabled && !pushEnabled) {
     const gamification = await runGamification()
     const fii = await runFii()
-    return NextResponse.json({ ok: true, email: 'desativado', cvm, fii, market, gamification })
+    const treasury = await runTreasury()
+    return NextResponse.json({ ok: true, email: 'desativado', cvm, fii, treasury, market, gamification })
   }
 
   try {
@@ -517,7 +528,8 @@ export async function GET(req: NextRequest) {
     const trialNotices = emailEnabled ? await sendTrialNotices(admin, today) : 0
     const gamification = await runGamification()
     const fii = await runFii()
-    return NextResponse.json({ ok: true, generated, reminders, summaries, trialNotices, cvm, fii, market, gamification })
+    const treasury = await runTreasury()
+    return NextResponse.json({ ok: true, generated, reminders, summaries, trialNotices, cvm, fii, treasury, market, gamification })
   } catch (error) {
     console.error('[Cron] Falha na rotina diária:', error)
     return NextResponse.json({ error: 'Falha na rotina diária' }, { status: 500 })

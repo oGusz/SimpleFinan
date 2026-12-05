@@ -3,6 +3,8 @@
 // Compara classes de renda fixa (nunca um banco, emissor ou título específico) pelo valor líquido
 // na data da meta. As regras que mudam por lei ficam aqui como constantes, para trocar em um lugar só.
 
+import { nominalFromReal, pickTitle, type TreasuryTitle } from '@/lib/treasury'
+
 /** Prazo mínimo de LCI e LCA sem correção por índice de preço (CMN, ago/2024). */
 export const LCI_LCA_MIN_MONTHS = 9
 
@@ -14,14 +16,17 @@ export function incomeTaxRate(days: number) {
   return 0.15
 }
 
-export type FixedIncomeId = 'tesouro-selic' | 'cdb-daily' | 'cdb-term' | 'lci-lca'
+export type FixedIncomeId = 'tesouro-selic' | 'tesouro-prefixado' | 'tesouro-ipca' | 'cdb-daily' | 'cdb-term' | 'lci-lca'
+
+/** Classes cuja taxa vem de um título do Tesouro, não de um % da Selic ou do CDI. */
+export type FixedIncomeBase = 'selic' | 'cdi' | 'prefixado' | 'ipca'
 
 export interface FixedIncomeClass {
   id: FixedIncomeId
   label: string
-  /** Rende sobre a Selic (Tesouro) ou sobre o CDI (demais). */
-  base: 'selic' | 'cdi'
-  /** % da base que a classe costuma pagar; o usuário pode trocar pelo que o banco dele oferece. */
+  /** Rende sobre a Selic, sobre o CDI, a uma taxa prefixada ou a IPCA mais uma taxa. */
+  base: FixedIncomeBase
+  /** % da base que a classe costuma pagar; o usuário pode trocar pelo que o banco dele oferece. Sem uso nos títulos prefixado e IPCA+. */
   defaultPercent: number
   taxFree: boolean
   minMonths: number
@@ -39,6 +44,26 @@ export const FIXED_INCOME_CLASSES: FixedIncomeClass[] = [
     minMonths: 0,
     liquidity: 'daily',
     note: 'Título público com resgate em qualquer dia útil.',
+  },
+  {
+    id: 'tesouro-prefixado',
+    label: 'Tesouro Prefixado',
+    base: 'prefixado',
+    defaultPercent: 100,
+    taxFree: false,
+    minMonths: 0,
+    liquidity: 'maturity',
+    note: 'Taxa travada na compra. Vender antes do vencimento segue o preço do dia e pode dar ganho ou perda.',
+  },
+  {
+    id: 'tesouro-ipca',
+    label: 'Tesouro IPCA+',
+    base: 'ipca',
+    defaultPercent: 100,
+    taxFree: false,
+    minMonths: 0,
+    liquidity: 'maturity',
+    note: 'Paga a inflação mais uma taxa travada na compra. Vender antes do vencimento segue o preço do dia e pode dar ganho ou perda.',
   },
   {
     id: 'cdb-daily',
@@ -99,7 +124,10 @@ export function simulateSavings(params: {
   const rate = monthlyRate(annualRatePct)
   const lots = [
     { amount: Math.max(0, current), held: months },
-    ...Array.from({ length: Math.max(0, months - 1) }, (_, index) => ({ amount: Math.max(0, monthly), held: months - 1 - index })),
+    ...Array.from({ length: Math.max(0, months - 1) }, (_, index) => ({
+      amount: Math.max(0, monthly),
+      held: months - 1 - index,
+    })),
   ].filter((lot) => lot.amount > 0)
 
   let contributed = 0
@@ -141,6 +169,17 @@ export interface ClassComparison {
   monthlyNeeded: number | null
   /** Taxa anual que um CDB precisaria pagar para empatar, depois do IR. Só para classes isentas. */
   equivalentTaxedRatePct?: number
+  /** Título do Tesouro usado na conta, no Prefixado e no IPCA+. */
+  title?: TreasuryTitle
+}
+
+/** Títulos do Tesouro à venda e a inflação suposta para o IPCA+. */
+export interface TreasuryInput {
+  titles: TreasuryTitle[]
+  /** Data da meta (ou do horizonte escolhido), YYYY-MM-DD. */
+  goalDate: string
+  /** IPCA anual suposto até a data, em %. Sem ele, o IPCA+ fica de fora. */
+  inflationPct: number | null
 }
 
 /**
@@ -156,22 +195,35 @@ export function compareClasses(params: {
   cdiPct: number
   needsDailyLiquidity: boolean
   percents?: Partial<Record<FixedIncomeId, number>>
+  /** Sem ele, ficam de fora o Tesouro Prefixado e o IPCA+. */
+  treasury?: TreasuryInput
 }): ClassComparison[] {
-  const { current, target, monthly, months, selicPct, cdiPct, needsDailyLiquidity, percents } = params
-  const rows = FIXED_INCOME_CLASSES.map((option) => {
-    const percent = percents?.[option.id] ?? option.defaultPercent
-    const annualRatePct = ((option.base === 'selic' ? selicPct : cdiPct) * percent) / 100
+  const { current, target, monthly, months, selicPct, cdiPct, needsDailyLiquidity, percents, treasury } = params
+  const options = FIXED_INCOME_CLASSES.filter(
+    (option) => (option.base !== 'prefixado' && option.base !== 'ipca') || (treasury && treasury.titles.some((title) => title.kind === option.base)),
+  )
+  const rows = options.map((option) => {
+    let annualRatePct: number
+    let title: TreasuryTitle | undefined
+    let treasuryReason: string | undefined
+    if (option.base === 'prefixado' || option.base === 'ipca') {
+      title = pickTitle(treasury!.titles, option.base, treasury!.goalDate) ?? undefined
+      if (!title) treasuryReason = 'Nenhum título à venda vence depois da data da meta.'
+      else if (option.base === 'ipca' && treasury!.inflationPct === null) treasuryReason = 'Sem o IPCA recente não dá para estimar este título agora.'
+      annualRatePct = !title ? 0 : option.base === 'prefixado' ? title.rate : nominalFromReal(title.rate, treasury!.inflationPct ?? 0)
+    } else {
+      const percent = percents?.[option.id] ?? option.defaultPercent
+      annualRatePct = ((option.base === 'selic' ? selicPct : cdiPct) * percent) / 100
+    }
     const reason =
       needsDailyLiquidity && option.liquidity !== 'daily'
         ? 'Reserva de emergência precisa de resgate a qualquer momento.'
         : months < option.minMonths
           ? `A meta acaba antes do prazo mínimo de ${option.minMonths} meses.`
-          : undefined
+          : treasuryReason
     const input = { current, months, annualRatePct, taxFree: option.taxFree }
     const result = simulateSavings({ ...input, monthly })
-    const equivalentTaxedRatePct = option.taxFree
-      ? annualRatePct / (1 - incomeTaxRate(Math.round(months * DAYS_PER_MONTH)))
-      : undefined
+    const equivalentTaxedRatePct = option.taxFree ? annualRatePct / (1 - incomeTaxRate(Math.round(months * DAYS_PER_MONTH))) : undefined
     return {
       option,
       annualRatePct,
@@ -180,6 +232,7 @@ export function compareClasses(params: {
       result,
       monthlyNeeded: requiredMonthly({ ...input, target }),
       equivalentTaxedRatePct,
+      title,
     }
   })
   return rows.sort((a, b) => Number(b.fits) - Number(a.fits) || b.result.net - a.result.net)
@@ -206,4 +259,9 @@ export interface RatesResponse {
   selic: number | null
   cdiDate: string | null
   selicDate: string | null
+  /** Títulos sem cupom à venda; vazio sem a migração do Tesouro ou antes da primeira sincronização. */
+  treasury: TreasuryTitle[]
+  /** IPCA acumulado em 12 meses, em %, usado como suposição para o IPCA+. */
+  ipca12m: number | null
+  ipcaMonth: string | null
 }

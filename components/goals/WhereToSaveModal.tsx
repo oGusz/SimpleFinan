@@ -17,6 +17,14 @@ import { cn } from '@/lib/utils'
 
 const NO_DEADLINE_OPTIONS = [6, 12, 24, 36, 60]
 
+function addMonths(isoDate: string, months: number) {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1 + months, day))
+  return date.toISOString().slice(0, 10)
+}
+
+const isTreasuryTitle = (base: string) => base === 'prefixado' || base === 'ipca'
+
 async function fetchRates(url: string): Promise<RatesResponse> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Falha ao consultar taxas: ${response.status}`)
@@ -91,8 +99,15 @@ export function WhereToSaveModal({
       cdiPct: rates.cdi,
       needsDailyLiquidity,
       percents,
+      treasury: rates.treasury?.length
+        ? {
+            titles: rates.treasury,
+            goalDate: hasDeadline ? goal.deadline!.slice(0, 10) : addMonths(today, months),
+            inflationPct: rates.ipca12m ?? null,
+          }
+        : undefined,
     })
-  }, [rates, current, target, monthly, months, needsDailyLiquidity, percents])
+  }, [rates, current, target, monthly, months, needsDailyLiquidity, percents, hasDeadline, goal.deadline, today])
 
   return (
     <Modal
@@ -149,7 +164,14 @@ export function WhereToSaveModal({
           <>
             <p className="text-xs text-slate-400">
               Selic {formatPercent(rates?.selic ?? null, { digits: 2 })} e CDI {formatPercent(rates?.cdi ?? null, { digits: 2 })} ao ano, pelo Banco
-              Central{rates?.cdiDate ? ` em ${formatDate(rates.cdiDate)}` : ''}. Troque o % pelo que seu banco oferece.
+              Central
+              {rates?.cdiDate ? ` em ${formatDate(rates.cdiDate)}` : ''}. Troque o % pelo que seu banco oferece.
+              {rates?.treasury?.length
+                ? ` Tesouro Prefixado e IPCA+ pelas taxas de compra do Tesouro Direto em ${formatDate(rates.treasury[0].base_date)}.`
+                : ''}
+              {rates?.treasury?.some((title) => title.kind === 'ipca') && rates.ipca12m !== null
+                ? ` O IPCA+ supõe a inflação dos últimos 12 meses (${formatPercent(rates.ipca12m, { digits: 2 })}) até a data; a real pode ser outra.`
+                : ''}
             </p>
             <ul className="flex flex-col gap-2">
               {rows.map((row) => {
@@ -166,14 +188,26 @@ export function WhereToSaveModal({
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white">{row.option.label}</p>
                         <p className="text-xs text-slate-400">
-                          {formatPercent(row.annualRatePct, { digits: 2 })} a.a. {row.option.taxFree ? '· isenta de IR' : '· com IR'}
+                          {row.option.base === 'ipca' && row.title
+                            ? `IPCA + ${formatPercent(row.title.rate, { digits: 2 })} (≈ ${formatPercent(row.annualRatePct, { digits: 2 })} a.a.) · com IR`
+                            : row.title || !isTreasuryTitle(row.option.base)
+                              ? `${formatPercent(row.annualRatePct, { digits: 2 })} a.a. ${row.option.taxFree ? '· isenta de IR' : '· com IR'}`
+                              : 'Sem título que sirva'}
                         </p>
+                        {row.title && <p className="text-xs text-slate-400">Vence em {formatDate(row.title.maturity, { withYear: true })}</p>}
                       </div>
-                      <PercentInput
-                        label={`% do ${row.option.base === 'selic' ? 'Selic' : 'CDI'} pago por ${row.option.label}`}
-                        value={percentTexts[row.option.id] ?? String(row.option.defaultPercent)}
-                        onChange={(text) => setPercentTexts((currentTexts) => ({ ...currentTexts, [row.option.id]: text }))}
-                      />
+                      {!isTreasuryTitle(row.option.base) && (
+                        <PercentInput
+                          label={`% do ${row.option.base === 'selic' ? 'Selic' : 'CDI'} pago por ${row.option.label}`}
+                          value={percentTexts[row.option.id] ?? String(row.option.defaultPercent)}
+                          onChange={(text) =>
+                            setPercentTexts((currentTexts) => ({
+                              ...currentTexts,
+                              [row.option.id]: text,
+                            }))
+                          }
+                        />
+                      )}
                     </div>
 
                     {row.fits ? (
@@ -198,7 +232,11 @@ export function WhereToSaveModal({
                         </div>
                         {row.equivalentTaxedRatePct !== undefined && (
                           <dd className="col-span-2 text-slate-400">
-                            Equivale a um CDB que pague {formatPercent(row.equivalentTaxedRatePct, { digits: 2 })} a.a. com IR.
+                            Equivale a um CDB que pague{' '}
+                            {formatPercent(row.equivalentTaxedRatePct, {
+                              digits: 2,
+                            })}{' '}
+                            a.a. com IR.
                           </dd>
                         )}
                       </dl>
@@ -217,7 +255,8 @@ export function WhereToSaveModal({
           <Landmark className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
           <div className="flex flex-col gap-1">
             <p className="text-xs text-slate-400">
-              Comparação entre classes de renda fixa, sem indicar banco ou emissor. Taxas atuais mantidas até a data; não considera custódia da B3 nem IOF.
+              Comparação entre classes de renda fixa, sem indicar banco ou emissor. Taxas atuais mantidas até a data; não considera custódia da B3 nem
+              IOF.
             </p>
             <InvestmentDisclaimer />
           </div>

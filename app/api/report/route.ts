@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isIncomeGoal } from '@/lib/goal-categories'
 
 import { addDays, isMissingTableError, todayInBrazil } from '@/lib/finance-insights'
 import { fetchDailyCloses, fetchDividends, fetchSgsDaily } from '@/lib/market-data'
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
       .eq('user_id', userId)
       .gte('due_date', start)
       .lte('due_date', `${end}T23:59:59`),
-    supabase.from('goals').select('title, current_amount, target_amount').eq('user_id', userId),
+    supabase.from('goals').select('title, current_amount, target_amount, category').eq('user_id', userId),
     supabase
       .from('portfolio_snapshots')
       .select('day, value, holdings')
@@ -97,7 +98,8 @@ export async function GET(request: Request) {
     snapshots,
     dividendEvents: new Map(dividends.map((item) => [item.ticker, item.events ?? []])),
     currentQuantities,
-    goals: goalsResult.data ?? [],
+    // Renda passiva mede proventos por mês, não dinheiro guardado: não entra no relatório de metas.
+    goals: (goalsResult.data ?? []).filter((goal) => !isIncomeGoal(goal.category)),
     cdiRates: cdi?.status === 'ok' ? cdi.data : null,
     ibovCloses: ibov?.status === 'ok' ? ibov.data : null,
   })

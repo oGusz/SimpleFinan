@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { ArrowRight, Compass, Wallet } from 'lucide-react'
+import { getGoals } from '@/app/actions/finance'
 import { InvestmentDisclaimer } from '@/components/investment-disclaimer'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field, fieldControlClass } from '@/components/ui/field'
@@ -26,6 +27,7 @@ import {
   type Scenario,
 } from '@/lib/contribution-plan'
 import { formatBRL, formatBRLCompact, formatPercent, plural } from '@/lib/format'
+import { isIncomeGoal } from '@/lib/goal-categories'
 import { parseDecimalInput } from '@/lib/parse-number'
 import { safeGet, safeSet } from '@/lib/safe-storage'
 import { isExchangeTicker } from '@/lib/tickers'
@@ -382,7 +384,11 @@ function ClassTargetsEditor({
 
 export function ContributionPlan({ assets }: { assets: Asset[] }) {
   const [monthly, setMonthly] = useStoredNumber(MONTHLY_KEY)
-  const [targetIncome, setTargetIncome] = useStoredNumber(INCOME_KEY)
+  const [storedIncome, setTargetIncome] = useStoredNumber(INCOME_KEY)
+  // Mesma chave da tela de Metas: a meta de renda passiva preenche o campo quando ele está vazio.
+  const { data: goals } = useSWR('goals', () => getGoals(), { revalidateOnFocus: false })
+  const incomeGoal = goals?.find((goal) => isIncomeGoal(goal.category) && Number(goal.target_amount) > 0)
+  const targetIncome = storedIncome ?? (incomeGoal ? Number(incomeGoal.target_amount) : null)
   const [savedTargets, setSavedTargets] = useState<ClassTargets | null>(null)
   const [years, setYears] = useState(10)
   const [amountOverride, setAmountOverride] = useState<number | null>(null)
@@ -512,7 +518,7 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
           <Field label="Aporte por mês">
             {({ id, describedBy }) => <MoneyInput id={id} aria-describedby={describedBy} value={monthly} onValueChange={setMonthly} />}
           </Field>
-          <Field label="Renda passiva que quero">
+          <Field label="Renda passiva que quero" hint={storedIncome === null && incomeGoal ? `Da sua meta ${incomeGoal.title}.` : undefined}>
             {({ id, describedBy }) => <MoneyInput id={id} aria-describedby={describedBy} value={targetIncome} onValueChange={setTargetIncome} />}
           </Field>
         </div>

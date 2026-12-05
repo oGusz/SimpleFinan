@@ -74,6 +74,51 @@ describe('comparação de classes', () => {
     // Acima de 2 anos o IR é 15%: a LCI equivale a um CDB que pague a taxa dela / 0,85.
     expect(lci.equivalentTaxedRatePct).toBeCloseTo((14.9 * 0.95) / 0.85)
   })
+
+  const titles = [
+    { kind: 'prefixado' as const, maturity: '2028-01-01', rate: 13.5, base_date: '2026-12-04' },
+    { kind: 'prefixado' as const, maturity: '2032-01-01', rate: 13.9, base_date: '2026-12-04' },
+    { kind: 'ipca' as const, maturity: '2029-05-15', rate: 7.6, base_date: '2026-12-04' },
+  ]
+
+  it('sem títulos do Tesouro, Prefixado e IPCA+ ficam de fora', () => {
+    const rows = compareClasses({ ...base, months: 12, needsDailyLiquidity: false })
+    expect(rows.some((row) => row.option.id === 'tesouro-prefixado' || row.option.id === 'tesouro-ipca')).toBe(false)
+  })
+
+  it('usa o título que vence logo depois da meta e soma o IPCA suposto', () => {
+    const rows = compareClasses({
+      ...base,
+      months: 24,
+      needsDailyLiquidity: false,
+      treasury: { titles, goalDate: '2028-12-05', inflationPct: 4.5 },
+    })
+    const pre = rows.find((row) => row.option.id === 'tesouro-prefixado')!
+    expect(pre.title?.maturity).toBe('2032-01-01')
+    expect(pre.annualRatePct).toBe(13.9)
+    const ipca = rows.find((row) => row.option.id === 'tesouro-ipca')!
+    expect(ipca.title?.maturity).toBe('2029-05-15')
+    expect(ipca.annualRatePct).toBeCloseTo((1.076 * 1.045 - 1) * 100)
+    expect(ipca.fits).toBe(true)
+  })
+
+  it('descarta o título quando nenhum vence depois da meta ou falta o IPCA', () => {
+    const rows = compareClasses({
+      ...base,
+      months: 72,
+      needsDailyLiquidity: false,
+      treasury: { titles, goalDate: '2030-01-01', inflationPct: null },
+    })
+    expect(rows.find((row) => row.option.id === 'tesouro-ipca')!.fits).toBe(false)
+    expect(rows.find((row) => row.option.id === 'tesouro-prefixado')!.fits).toBe(true)
+    const late = compareClasses({ ...base, months: 72, needsDailyLiquidity: false, treasury: { titles, goalDate: '2033-01-01', inflationPct: 4 } })
+    expect(late.find((row) => row.option.id === 'tesouro-prefixado')!.reason).toMatch(/Nenhum título/)
+  })
+
+  it('reserva de emergência descarta Prefixado e IPCA+', () => {
+    const rows = compareClasses({ ...base, months: 24, needsDailyLiquidity: true, treasury: { titles, goalDate: '2028-12-05', inflationPct: 4 } })
+    expect(rows.filter((row) => row.fits).map((row) => row.option.id).sort()).toEqual(['cdb-daily', 'tesouro-selic'])
+  })
 })
 
 describe('datas e taxas', () => {

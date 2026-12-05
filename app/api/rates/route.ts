@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { annualFromDaily, type RatesResponse } from '@/lib/fixed-income'
-import { fetchSgsDaily } from '@/lib/market-data'
+import { fetchSgs, fetchSgsDaily } from '@/lib/market-data'
+import type { TreasuryTitle } from '@/lib/treasury'
 import { consumeRateLimit, rateLimitKey } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
 
@@ -8,7 +9,8 @@ const MAX_REQUESTS_PER_HOUR = 60
 // Séries do BCB: 12 = CDI (% ao dia), 432 = meta Selic definida pelo Copom (% ao ano).
 const CDI_DAILY = 12
 const SELIC_TARGET = 432
-
+// 13522 = IPCA acumulado em 12 meses (%), um valor por mês.
+const IPCA_12M = 13522
 
 function isoDaysAgo(days: number) {
   return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
@@ -25,7 +27,23 @@ export async function GET() {
 
   // Duas semanas cobrem feriados e fins de semana sem novo valor.
   const range = { de: isoDaysAgo(15), ate: isoDaysAgo(0) }
-  const [cdi, selic] = await Promise.all([fetchSgsDaily(CDI_DAILY, range), fetchSgsDaily(SELIC_TARGET, range)])
+  const [cdi, selic, ipca, treasury] = await Promise.all([
+    fetchSgsDaily(CDI_DAILY, range),
+    fetchSgsDaily(SELIC_TARGET, range),
+    fetchSgs(IPCA_12M, { de: isoDaysAgo(120), ate: isoDaysAgo(0) }),
+    // Sem a migração do Tesouro a consulta falha e a comparação segue sem Prefixado e IPCA+.
+    supabase.from('market_treasury').select('kind, maturity, rate, base_date').order('maturity'),
+  ])
+  const ipcaMonths = ipca.status === 'ok' ? Object.keys(ipca.data).sort() : []
+  const ipcaMonth = ipcaMonths.at(-1) ?? null
+  const titles: TreasuryTitle[] = treasury.error
+    ? []
+    : (treasury.data ?? []).map((row) => ({
+        kind: row.kind,
+        maturity: String(row.maturity).slice(0, 10),
+        rate: Number(row.rate),
+        base_date: String(row.base_date).slice(0, 10),
+      }))
   const lastCdi = cdi.status === 'ok' ? cdi.data.at(-1) : undefined
   const lastSelic = selic.status === 'ok' ? selic.data.at(-1) : undefined
 
@@ -35,6 +53,9 @@ export async function GET() {
     selic: lastSelic ? lastSelic.rate : null,
     cdiDate: lastCdi?.date ?? null,
     selicDate: lastSelic?.date ?? null,
+    treasury: titles,
+    ipca12m: ipcaMonth && ipca.status === 'ok' ? ipca.data[ipcaMonth] : null,
+    ipcaMonth,
   }
   return NextResponse.json(body)
 }

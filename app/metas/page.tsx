@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import useSWR from 'swr'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -33,7 +34,9 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useToast } from '@/components/ui/toast'
 import { todayInBrazil } from '@/lib/finance-insights'
 import { formatBRL, formatBRLCompact, formatPercent, plural } from '@/lib/format'
-import { GOAL_CATEGORIES, normalizeGoalCategory, type GoalCategoryId } from '@/lib/goal-categories'
+import { GOAL_CATEGORIES, isIncomeGoal, normalizeGoalCategory, type GoalCategoryId } from '@/lib/goal-categories'
+import { usePortfolio } from '@/context/PortfolioContext'
+import { monthlyIncome } from '@/lib/contribution-plan'
 import { refreshGamification } from '@/components/gamification-data'
 
 const SAVE_FAILED = 'Não foi possível salvar. Verifique a conexão e tente de novo.'
@@ -46,14 +49,16 @@ const CATEGORY_COLORS: Record<GoalCategoryId, string> = {
   vehicle: 'text-violet-400 bg-violet-500/10 border-violet-500/20',
   investment: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   other: 'text-slate-400 bg-slate-800/60 border-slate-700/60',
+  income: 'text-lime-400 bg-lime-500/10 border-lime-500/20',
 }
 
 const QUICK_AMOUNTS = [50, 100, 200, 500]
 
 type FilterTab = 'all' | 'active' | 'completed'
 
-function amountsOf(goal: Goal) {
-  const current = Number(goal.current_amount || 0)
+/** Na meta de renda passiva, o "alcançado" é a renda mensal média da carteira. */
+function amountsOf(goal: Goal, passiveIncome = 0) {
+  const current = isIncomeGoal(goal.category) ? passiveIncome : Number(goal.current_amount || 0)
   const target = Number(goal.target_amount || 0)
   return { current, target, isDone: target > 0 && current >= target }
 }
@@ -99,6 +104,8 @@ export default function MetasPage() {
   const { data: goals, error, isValidating, mutate: loadGoals } = useSWR('goals', () => getGoals())
   const { open: openQuickAdd } = useQuickAdd()
   const { toast } = useToast()
+  const { assets } = usePortfolio()
+  const passiveIncome = useMemo(() => monthlyIncome(assets), [assets])
 
   const [filterTab, setFilterTab] = useState<FilterTab>('all')
 
@@ -123,13 +130,15 @@ export default function MetasPage() {
     let remainingToSave = 0
     let completedCount = 0
     for (const goal of list) {
-      const { current, target, isDone } = amountsOf(goal)
+      const { current, target, isDone } = amountsOf(goal, passiveIncome)
+      if (isDone) completedCount += 1
+      // Renda por mês não soma com dinheiro guardado.
+      if (isIncomeGoal(goal.category)) continue
       totalTarget += target
       totalCurrent += current
       // O excedente de uma meta não pode contar como progresso de outra.
       totalCounted += Math.min(current, target)
       remainingToSave += Math.max(0, target - current)
-      if (isDone) completedCount += 1
     }
     return {
       totalCurrent,
@@ -137,16 +146,16 @@ export default function MetasPage() {
       completedCount,
       overallProgress: displayPercent(totalCounted, totalTarget, 1),
     }
-  }, [goals])
+  }, [goals, passiveIncome])
 
   const filteredGoals = useMemo(() => {
     return (goals ?? []).filter((goal) => {
-      const { isDone } = amountsOf(goal)
+      const { isDone } = amountsOf(goal, passiveIncome)
       if (filterTab === 'active') return !isDone
       if (filterTab === 'completed') return isDone
       return true
     })
-  }, [goals, filterTab])
+  }, [goals, filterTab, passiveIncome])
 
   const goalCount = goals?.length ?? 0
   const today = todayInBrazil()
@@ -381,6 +390,7 @@ export default function MetasPage() {
                     goal={goal}
                     index={index}
                     today={today}
+                    passiveIncome={passiveIncome}
                     celebrateKey={celebration?.goalId === goal.id ? celebration.key : 0}
                     onDelete={() => requestDelete(goal)}
                     onMove={() => {
@@ -441,6 +451,7 @@ function GoalCard({
   goal,
   index,
   today,
+  passiveIncome,
   celebrateKey,
   onDelete,
   onMove,
@@ -449,17 +460,20 @@ function GoalCard({
   goal: Goal
   index: number
   today: string
+  passiveIncome: number
   celebrateKey: number
   onDelete: () => void
   onMove: () => void
   onWhereToSave: () => void
 }) {
-  const { current, target, isDone } = amountsOf(goal)
+  const income = isIncomeGoal(goal.category)
+  const { current, target, isDone } = amountsOf(goal, passiveIncome)
   const percent = isDone ? 100 : displayPercent(current, target, 0)
   const categoryId = normalizeGoalCategory(goal.category)
   const category = GOAL_CATEGORIES.find((item) => item.id === categoryId) ?? GOAL_CATEGORIES[5]
   const CategoryIcon = category.icon
-  const pace = calculatePace(goal, today)
+  // Renda passiva não tem ritmo em reais: quem chega lá é a carteira.
+  const pace = income ? null : calculatePace(goal, today)
   const contribution = Number(goal.monthly_contribution || 0)
 
   return (
@@ -537,11 +551,11 @@ function GoalCard({
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
         <div className="min-w-0">
-          <span className="block text-xs text-slate-400">Alcançado</span>
+          <span className="block text-xs text-slate-400">{income ? 'Renda atual por mês' : 'Alcançado'}</span>
           <AnimatedNumber value={current} format={formatBRL} className="font-mono font-bold break-words text-white" />
         </div>
         <div className="min-w-0 text-right">
-          <span className="block text-xs text-slate-400">Alvo</span>
+          <span className="block text-xs text-slate-400">{income ? 'Alvo por mês' : 'Alvo'}</span>
           <span className="font-mono font-semibold break-words text-slate-300">{formatBRL(target)}</span>
         </div>
       </div>
@@ -565,6 +579,10 @@ function GoalCard({
                 {pace.daysLeft === 0 ? 'O prazo termina hoje' : plural(pace.daysLeft, 'dia restante', 'dias restantes')}
               </span>
             </span>
+          ) : income ? (
+            <Link href="/carteira#plano-aporte" className="font-medium text-emerald-400 underline-offset-2 hover:underline">
+              Ver quando chega no Plano de aporte
+            </Link>
           ) : contribution > 0 ? (
             <span>Aporte previsto: {formatBRL(contribution)}/mês</span>
           ) : (
@@ -572,7 +590,7 @@ function GoalCard({
           )}
         </div>
 
-        {!isDone && (
+        {!isDone && !income && (
           <button
             type="button"
             onClick={onWhereToSave}
@@ -583,15 +601,17 @@ function GoalCard({
             Onde guardar
           </button>
         )}
-        <button
-          type="button"
-          onClick={onMove}
-          aria-label={`Movimentar ${goal.title}`}
-          className="press flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-slate-200 active:border-emerald-500/50"
-        >
-          <Coins className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          Movimentar
-        </button>
+        {!income && (
+          <button
+            type="button"
+            onClick={onMove}
+            aria-label={`Movimentar ${goal.title}`}
+            className="press flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-slate-200 active:border-emerald-500/50"
+          >
+            <Coins className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            Movimentar
+          </button>
+        )}
       </div>
     </motion.article>
   )
