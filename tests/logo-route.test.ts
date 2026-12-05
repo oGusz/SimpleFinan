@@ -32,7 +32,7 @@ describe('/api/logo/[domain]', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }))
     vi.stubGlobal('fetch', fetchMock)
     await call('netflix.com')
-    expect(String(fetchMock.mock.calls[0][0])).toMatch(/^https:\/\/img\.logo\.dev\/netflix\.com\?token=pk_test/)
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/^https:\/\/img\.logo\.dev\/netflix\.com\?token=pk_test.*retina=true.*fallback=404/)
   })
 
   it('não repassa SVG nem resposta de erro', async () => {
@@ -42,5 +42,15 @@ describe('/api/logo/[domain]', () => {
     expect((await call('uber.com')).status).toBe(404)
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     expect((await call('uber.com')).status).toBe(502)
+  })
+})
+
+describe('/api/logo/[domain] sem logo ainda', () => {
+  it('202 do logo.dev vira 404 com cache curto', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Uint8Array([1]), { status: 202, headers: { 'content-type': 'image/png' } })))
+    const response = await GET(new Request('http://localhost/api/logo/ifood.com.br'), { params: Promise.resolve({ domain: 'ifood.com.br' }) })
+    expect(response.status).toBe(404)
+    expect(response.headers.get('cache-control')).toBe('public, max-age=3600, s-maxage=3600')
+    vi.unstubAllGlobals()
   })
 })

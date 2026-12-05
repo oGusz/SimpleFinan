@@ -116,11 +116,11 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                   >
                     <span className={`leading-none ${summary ? 'text-[11px]' : ''}`}>{dayNumber}</span>
                     {summary && Icon && (
-                      <span className="flex h-4 items-center gap-0.5" aria-hidden="true">
+                      <span className="flex h-[18px] items-center gap-0.5" aria-hidden="true">
                         {summary.brand ? (
                           <BrandLogo
                             domain={summary.brand}
-                            className={`size-4 rounded-full ring-2 ${isSelected ? 'ring-slate-950' : RING_CLASS[summary.status]}`}
+                            className={`size-[18px] rounded-full ring-[1.5px] ${isSelected ? 'ring-slate-950' : RING_CLASS[summary.status]}`}
                             fallback={
                               <Icon
                                 className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}

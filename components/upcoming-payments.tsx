@@ -358,14 +358,14 @@ export function UpcomingPayments({
                   const details = (
                     <>
                       <span
-                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
+                        className={`flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
                           isPaid ? 'bg-slate-800/40 text-slate-500' : 'bg-slate-800/80 text-slate-200'
                         }`}
                       >
                         <BillIcon
                           bill={bill}
                           className="size-4.5"
-                          logoClassName={`size-9 rounded-xl ${isPaid ? 'opacity-50 grayscale' : ''}`}
+                          logoClassName={`size-10 rounded-full ${isPaid ? 'opacity-50 grayscale' : ''}`}
                         />
                       </span>
                       <span className="min-w-0 flex-1">

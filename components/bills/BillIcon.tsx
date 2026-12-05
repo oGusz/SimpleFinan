@@ -85,7 +85,7 @@ export function BrandLogo({ domain, className, fallback }: BrandLogoProps) {
         failedLogos.add(domain)
         setFailed(true)
       }}
-      className={`shrink-0 bg-white object-contain ${className ?? ''}`}
+      className={`shrink-0 bg-white object-cover ${className ?? ''}`}
     />
   )
 }
