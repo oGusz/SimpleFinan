@@ -104,6 +104,8 @@ describe('billBrandDomain', () => {
     expect(billBrandDomain('Disney+')).toBe('disneyplus.com')
     expect(billBrandDomain('Fatura Nubank')).toBe('nubank.com.br')
     expect(billBrandDomain('Conta Sabesp')).toBe('sabesp.com.br')
+    expect(billBrandDomain('Youse')).toBe('youse.com.br')
+    expect(billBrandDomain('Vivo celular')).toBe('vivo.com.br')
   })
 
   it('prefere o nome mais completo e só aceita palavra inteira', () => {
@@ -119,5 +121,30 @@ describe('billBrandDomain', () => {
   it('a rota de logos só aceita domínios da lista', () => {
     expect(BRAND_DOMAINS.has('ifood.com.br')).toBe(true)
     expect(BRAND_DOMAINS.has('example.com')).toBe(false)
+  })
+})
+
+describe('summarizeByDay com logos', () => {
+  it('com a mesma situação, o dia mostra a conta que tem logo', () => {
+    const days = summarizeByDay(
+      [
+        { due_date: '2026-12-22', status: 'pending', title: 'Seguro' },
+        { due_date: '2026-12-22', status: 'pending', title: 'Spotify' },
+        { due_date: '2026-12-22', status: 'pending', title: 'Cartão C6' },
+      ],
+      '2026-12-10',
+    )
+    expect(days.get('2026-12-22')).toMatchObject({ count: 3, brand: 'spotify.com' })
+  })
+
+  it('a situação pior ainda vence o logo', () => {
+    const days = summarizeByDay(
+      [
+        { due_date: '2026-12-05', status: 'pending', title: 'Spotify' },
+        { due_date: '2026-12-05', status: 'pending', title: 'Luz' },
+      ],
+      '2026-12-05',
+    )
+    expect(days.get('2026-12-05')).toMatchObject({ status: 'attention', brand: 'spotify.com' })
   })
 })
