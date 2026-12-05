@@ -29,3 +29,28 @@ export async function startFreeTrial() {
   }
   return { success: true }
 }
+
+/**
+ * Encerra o teste na hora. A linha fica, vencida, para o teste não poder ser usado de novo.
+ * Só toca em teste ativo: assinatura paga é cancelada na loja.
+ */
+export async function cancelFreeTrial() {
+  const supabase = await createClient()
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+  if (userError || !user) return { error: 'Usuário não autenticado' }
+
+  const { data, error } = await createAdminClient()
+    .from('subscriptions')
+    .update({ status: 'expired', current_period_end: new Date().toISOString() })
+    .eq('user_id', user.id)
+    .eq('provider', 'trial')
+    .eq('status', 'active')
+    .select('user_id')
+
+  if (error) {
+    console.error('[Assinatura] Falha ao cancelar teste grátis:', error)
+    return { error: 'Não foi possível cancelar o teste agora. Tente novamente em instantes.' }
+  }
+  if (!data || data.length === 0) return { error: 'Não há teste grátis ativo nesta conta.' }
+  return { success: true }
+}

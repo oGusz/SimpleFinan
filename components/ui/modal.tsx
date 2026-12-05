@@ -28,6 +28,31 @@ function handleNativeBack(event: Event) {
   top.current()
 }
 
+/**
+ * Depois que o último modal fecha, devolve a página a um ponto que existe.
+ * No celular, o teclado aberto dentro do modal e a trava de rolagem podem deixar a tela
+ * parada abaixo do fim do conteúdo, e a página longa (como a carteira com muitos ativos)
+ * aparece vazia até trocar de tela. Também limpa a trava se ela tiver ficado para trás.
+ */
+function restorePageAfterClose() {
+  setTimeout(() => {
+    if (nativeBackStack.length > 0 || typeof document === 'undefined') return
+    const html = document.documentElement
+    const body = document.body
+    if (html.hasAttribute('data-base-ui-scroll-locked') && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+      html.removeAttribute('data-base-ui-scroll-locked')
+      for (const style of [html.style, body.style]) {
+        style.removeProperty('overflow-x')
+        style.removeProperty('overflow-y')
+      }
+      for (const property of ['position', 'height', 'width', 'box-sizing', 'scroll-behavior']) body.style.removeProperty(property)
+    }
+    const maxScroll = Math.max(0, html.scrollHeight - window.innerHeight)
+    // scrollTo, mesmo para a posição atual, também faz o iOS realinhar a área visível.
+    window.scrollTo(window.scrollX, Math.min(window.scrollY, maxScroll))
+  }, 50)
+}
+
 function useNativeBackClose(open: boolean, close: () => void) {
   const closeRef = useRef(close)
   useEffect(() => {
@@ -107,7 +132,9 @@ export function Modal({
       open={open}
       onOpenChange={(next) => onOpenChange(next)}
       onOpenChangeComplete={(isOpen) => {
-        if (!isOpen) onClosed?.()
+        if (isOpen) return
+        onClosed?.()
+        restorePageAfterClose()
       }}
     >
       <Dialog.Portal>
@@ -196,7 +223,13 @@ export function ConfirmDialog({
   useNativeBackClose(open, () => requestChange(false))
 
   return (
-    <AlertDialog.Root open={open} onOpenChange={(next) => requestChange(next)}>
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(next) => requestChange(next)}
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen) restorePageAfterClose()
+      }}
+    >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={BACKDROP_CLASS} />
         <AlertDialog.Viewport
