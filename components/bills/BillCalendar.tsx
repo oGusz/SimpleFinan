@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
+import { iconForKey } from '@/components/bills/BillIcon'
 import { buildMonthGrid, summarizeByDay, type CalendarBill, type DayStatus } from '@/lib/bill-calendar'
 import { plural } from '@/lib/format'
 
@@ -14,6 +15,13 @@ const WEEKDAYS = [
   { short: 'S', long: 'sexta' },
   { short: 'S', long: 'sábado' },
 ]
+
+const ICON_CLASS: Record<DayStatus, string> = {
+  overdue: 'text-rose-400',
+  attention: 'text-amber-400',
+  upcoming: 'text-slate-300',
+  paid: 'text-emerald-400',
+}
 
 const DOT_CLASS: Record<DayStatus, string> = {
   overdue: 'bg-rose-400',
@@ -74,6 +82,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
               const isToday = day === today
               const isSelected = day === selectedDay
               const dayNumber = Number(day.slice(8, 10))
+              const Icon = summary ? iconForKey(summary.icon) : null
               const label = summary
                 ? `Dia ${dayNumber}: ${plural(summary.count, 'conta', 'contas')}, ${STATUS_LABEL[summary.status]}`
                 : `Dia ${dayNumber}: sem contas`
@@ -87,7 +96,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                     aria-label={label}
                     aria-pressed={isSelected}
                     aria-current={isToday ? 'date' : undefined}
-                    className={`relative flex h-11 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-sm tabular-nums transition-colors ${
+                    className={`relative flex h-12 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-sm tabular-nums transition-colors ${
                       isSelected
                         ? 'bg-emerald-500 font-bold text-slate-950'
                         : isToday
@@ -97,23 +106,22 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                             : 'text-slate-500 hover:bg-slate-800/40'
                     }`}
                   >
-                    <span className="leading-none">{dayNumber}</span>
-                    <span className="flex h-1.5 items-center gap-0.5" aria-hidden="true">
-                      {summary && (
-                        <>
+                    <span className={`leading-none ${summary ? 'text-[11px]' : ''}`}>{dayNumber}</span>
+                    {summary && Icon && (
+                      <span className="flex h-4 items-center gap-0.5" aria-hidden="true">
+                        <Icon
+                          className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
+                          strokeWidth={2.25}
+                        />
+                        {summary.count > 1 && (
                           <span
-                            className={`size-1.5 rounded-full ${isSelected ? 'bg-slate-950' : DOT_CLASS[summary.status]}`}
-                          />
-                          {summary.count > 1 && (
-                            <span
-                              className={`text-[9px] leading-none font-bold ${isSelected ? 'text-slate-950' : 'text-slate-300'}`}
-                            >
-                              {summary.count}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </span>
+                            className={`text-[9px] leading-none font-bold ${isSelected ? 'text-slate-950' : 'text-slate-300'}`}
+                          >
+                            +{summary.count - 1}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </motion.button>
                 </span>
               )
