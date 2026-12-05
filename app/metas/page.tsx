@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  Landmark,
   Plane,
   Plus,
   Shield,
@@ -20,6 +21,7 @@ import {
 import { addFundsToGoal, deleteGoal, getGoals, type Goal } from '@/app/actions/finance'
 import { SkeletonCards } from '@/components/page-skeleton'
 import { useQuickAdd } from '@/components/quick-add-provider'
+import { WhereToSaveModal } from '@/components/goals/WhereToSaveModal'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field } from '@/components/ui/field'
@@ -84,6 +86,14 @@ function calculatePace(goal: Goal, today: string) {
   }
 }
 
+/** Aporte que já aparece no card: o ritmo para o prazo ou o aporte previsto. */
+function suggestedMonthly(goal: Goal, today: string) {
+  const pace = calculatePace(goal, today)
+  if (pace && !pace.expired && pace.monthlyNeeded > 0) return pace.monthlyNeeded
+  const contribution = Number(goal.monthly_contribution || 0)
+  return contribution > 0 ? contribution : null
+}
+
 export default function MetasPage() {
   // Ao voltar para esta tela, o cache aparece na hora e os dados atualizam em segundo plano.
   const { data: goals, error, isValidating, mutate: loadGoals } = useSWR('goals', () => getGoals())
@@ -94,6 +104,8 @@ export default function MetasPage() {
 
   const [fundsTarget, setFundsTarget] = useState<Goal | null>(null)
   const [fundsOpen, setFundsOpen] = useState(false)
+  const [saveTarget, setSaveTarget] = useState<Goal | null>(null)
+  const [saveOpen, setSaveOpen] = useState(false)
 
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -375,12 +387,28 @@ export default function MetasPage() {
                       setFundsTarget(goal)
                       setFundsOpen(true)
                     }}
+                    onWhereToSave={() => {
+                      setSaveTarget(goal)
+                      setSaveOpen(true)
+                    }}
                   />
                 ))}
               </AnimatePresence>
             </div>
           )}
         </>
+      )}
+
+      {saveTarget && (
+        <WhereToSaveModal
+          key={saveTarget.id}
+          goal={saveTarget}
+          today={today}
+          suggestedMonthly={suggestedMonthly(saveTarget, today)}
+          open={saveOpen}
+          onOpenChange={setSaveOpen}
+          onClosed={() => setSaveTarget(null)}
+        />
       )}
 
       {fundsTarget && (
@@ -416,6 +444,7 @@ function GoalCard({
   celebrateKey,
   onDelete,
   onMove,
+  onWhereToSave,
 }: {
   goal: Goal
   index: number
@@ -423,6 +452,7 @@ function GoalCard({
   celebrateKey: number
   onDelete: () => void
   onMove: () => void
+  onWhereToSave: () => void
 }) {
   const { current, target, isDone } = amountsOf(goal)
   const percent = isDone ? 100 : displayPercent(current, target, 0)
@@ -542,6 +572,17 @@ function GoalCard({
           )}
         </div>
 
+        {!isDone && (
+          <button
+            type="button"
+            onClick={onWhereToSave}
+            aria-label={`Onde guardar ${goal.title}`}
+            className="press flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-slate-200 active:border-emerald-500/50"
+          >
+            <Landmark className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            Onde guardar
+          </button>
+        )}
         <button
           type="button"
           onClick={onMove}
