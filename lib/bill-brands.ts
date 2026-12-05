@@ -72,8 +72,7 @@ const BRANDS: [string, string[], string?][] = [
   ['aliexpress.com', ['aliexpress']],
   ['shein.com', ['shein']],
   // Telefone, internet e TV
-  // O logo do domínio da Vivo no logo.dev é pequeno e sai borrado: busca pela ação da Telefônica Brasil.
-  ['vivo.com.br', ['vivo', 'vivo fibra'], 'ticker/VIVT3'],
+  ['vivo.com.br', ['vivo', 'vivo fibra']],
   ['claro.com.br', ['claro', 'net', 'claro net']],
   ['tim.com.br', ['tim', 'tim live']],
   ['oi.com.br', ['oi', 'oi fibra']],
@@ -162,5 +161,15 @@ export function billBrandDomain(title: string | null | undefined): string | null
   for (const [matcher, domain] of MATCHERS) if (matcher.test(text)) return domain
   return null
 }
+
+/**
+ * Empresas cujo logo no logo.dev sai borrado (só há imagem pequena), mesmo buscando pela ação:
+ * o app desenha um selo nítido com a cor e o nome da marca, sem baixar imagem.
+ */
+const MONOGRAMS: Record<string, { background: string; color: string; text: string }> = {
+  'vivo.com.br': { background: '#660099', color: '#ffffff', text: 'vivo' },
+}
+
+export const brandMonogram = (domain: string) => MONOGRAMS[domain] ?? null
 
 export const brandLogoUrl = (domain: string) => `/api/logo/${encodeURIComponent(domain)}`
