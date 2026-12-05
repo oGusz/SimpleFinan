@@ -100,7 +100,7 @@ npx eas-cli@latest submit --profile production --platform android
 > Defina objetivos e acompanhe quanto já guardou para cada um.
 >
 > CARTEIRA DE INVESTIMENTOS
-> Registre seus ativos, acompanhe a alocação e consulte as cotações da bolsa, com a data da última atualização. Use a calculadora de aporte e o simulador de projeções com as metas e os dados que você informar.
+> Registre seus ativos, acompanhe a alocação e consulte as cotações da bolsa, com a data da última atualização. Use o plano de aporte para ver cenários e dividir o aporte pela regra que você definir.
 >
 > BANCOS CONECTADOS (PREMIUM)
 > Conecte até 5 bancos via Open Finance para ver saldos, extrato, faturas de cartão e investimentos. A autorização é feita no ambiente da Pluggy e da sua instituição: o SimpleFinan não recebe a senha do seu banco e não movimenta seu dinheiro.

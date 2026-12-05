@@ -25,7 +25,7 @@ const FREE_FEATURES = [
   'Contas e vencimentos com recorrência',
   'Metas financeiras e aportes',
   'Carteira de investimentos manual',
-  'Cotações, rebalanceamento e simulador',
+  'Cotações e plano de aporte',
   'Conquistas, níveis e desafio do mês',
 ]
 

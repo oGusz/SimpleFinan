@@ -34,7 +34,7 @@ export default function TermosPage() {
 
       <h2 className={H2}>Sem recomendação de investimento</h2>
       <p>
-        Não fazemos análise, consultoria nem recomendação de investimentos. A calculadora de aporte, as simulações e as
+        Não fazemos análise, consultoria nem recomendação de investimentos. O plano de aporte, os cenários e as
         projeções fazem contas informativas com os dados e as metas informados por você. Rentabilidade passada e estimativas
         não garantem resultado futuro, e a decisão de investir é sempre sua.
       </p>

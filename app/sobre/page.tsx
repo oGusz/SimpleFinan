@@ -34,7 +34,7 @@ const FEATURES = [
   { icon: CalendarClock, title: 'Contas e vencimentos', text: 'Cadastre contas únicas e recorrentes, veja o que vence e receba lembretes.' },
   { icon: Target, title: 'Metas', text: 'Defina objetivos e acompanhe quanto já guardou para cada um.' },
   { icon: Wallet, title: 'Carteira de investimentos', text: 'Registre seus ativos e acompanhe o patrimônio com cotações da bolsa.' },
-  { icon: Calculator, title: 'Calculadora de aporte e projeções', text: 'Faça contas com os dados e as metas que você informar.' },
+  { icon: Calculator, title: 'Plano de aporte', text: 'Veja onde pode chegar e divida o aporte pela regra que você definir.' },
   { icon: Landmark, title: 'Bancos conectados (Premium)', text: `Conecte até ${MAX_CONNECTED_BANKS} bancos via Open Finance para ver saldos, extrato, faturas de cartão e investimentos.` },
   { icon: Lock, title: 'Privacidade', text: 'Não pedimos a senha do seu banco, não movimentamos seu dinheiro e você pode excluir a conta quando quiser.' },
 ]
