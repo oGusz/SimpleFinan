@@ -41,7 +41,11 @@ const matches = (pathname: string, route: string) =>
   route === '/' ? pathname === '/' : pathname === route || pathname.startsWith(`${route}/`)
 
 const ITEM_CLASS =
-  'relative flex h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-end gap-0.5 rounded-2xl pb-1 text-[11px] leading-[14px] transition-transform active:scale-95'
+  'relative flex h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl text-[11px] leading-[14px] transition-transform active:scale-95'
+
+// Botão central redondo, saltado acima da barra. O anel na cor do fundo recorta a barra em volta dele.
+const FAB_CLASS =
+  'pointer-events-auto -mt-7 flex size-14 cursor-pointer items-center justify-center rounded-full bg-emerald-500 text-slate-950 shadow-[0_0_0_5px_var(--background),0_10px_24px_oklch(0.74_0.165_160/0.35)] transition-transform active:scale-90'
 
 function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
   href: string
@@ -54,27 +58,29 @@ function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(ITEM_CLASS, active ? 'font-semibold text-emerald-400' : 'text-slate-400 hover:text-slate-200')}
+      className={cn(ITEM_CLASS, active ? 'font-semibold text-emerald-400' : 'font-medium text-slate-300 hover:text-white')}
     >
-      {/* A pílula desliza da aba anterior até a nova, como nos apps nativos. */}
-      {active && (
-        <motion.span
-          layoutId="bottom-nav-pill"
-          transition={SPRING}
-          aria-hidden="true"
-          className="absolute inset-x-1 inset-y-1 rounded-2xl bg-emerald-500/10"
-        />
-      )}
-      <motion.span
-        className="relative flex"
-        animate={active ? { y: [0, -3, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-      >
-        <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
-        {badge > 0 && (
-          <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2.5 rounded-full border-2 border-slate-900 bg-amber-400" />
+      {/* A pílula fica só atrás do ícone e desliza da aba anterior até a nova, como nos apps nativos. */}
+      <span className="relative flex h-7 w-12 items-center justify-center">
+        {active && (
+          <motion.span
+            layoutId="bottom-nav-pill"
+            transition={SPRING}
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-emerald-500/15"
+          />
         )}
-      </motion.span>
+        <motion.span
+          className="relative flex"
+          animate={active ? { y: [0, -3, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+        >
+          <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
+          {badge > 0 && (
+            <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2.5 rounded-full border-2 border-slate-900 bg-amber-400" />
+          )}
+        </motion.span>
+      </span>
       <span className="relative">{label}</span>
       {badge > 0 && <span className="sr-only">, {badge === 1 ? '1 comunicado novo' : `${badge} comunicados novos`}</span>}
     </Link>
@@ -122,23 +128,22 @@ export function BottomNav() {
         {loading ? (
           <span aria-hidden="true" className={cn(ITEM_CLASS, 'cursor-default active:scale-100')} />
         ) : isOpenFinance ? (
-          <Link
-            href="/open-finance"
-            aria-current={banksActive ? 'page' : undefined}
-            className={cn(ITEM_CLASS, 'font-semibold', banksActive ? 'text-emerald-400' : 'text-slate-200')}
-          >
-            <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-500 text-slate-950">
-              <Zap className="size-5" strokeWidth={2.4} aria-hidden="true" />
-            </span>
-            Bancos
-          </Link>
+          <div className="flex h-14 flex-1 items-start justify-center">
+            <Link
+              href="/open-finance"
+              aria-label="Bancos"
+              aria-current={banksActive ? 'page' : undefined}
+              className={FAB_CLASS}
+            >
+              <Zap className="size-7" strokeWidth={2.4} aria-hidden="true" />
+            </Link>
+          </div>
         ) : (
-          <button type="button" onClick={openSheet} className={cn(ITEM_CLASS, 'font-semibold text-slate-200')}>
-            <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-500 text-slate-950">
-              <Plus className="size-5" strokeWidth={2.4} aria-hidden="true" />
-            </span>
-            Adicionar
-          </button>
+          <div className="flex h-14 flex-1 items-start justify-center">
+            <button type="button" onClick={openSheet} aria-label="Adicionar" className={FAB_CLASS}>
+              <Plus className="size-7" strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          </div>
         )}
 
         {renderItems(RIGHT_ITEMS)}
