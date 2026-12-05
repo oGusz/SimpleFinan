@@ -25,10 +25,10 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 
   return (
     <html lang="pt-BR">
-      <body style={{ background: '#0d1117', color: '#fff', fontFamily: 'sans-serif', textAlign: 'center', padding: '4rem 1.5rem' }}>
+      <body style={{ background: '#061510', color: '#fff', fontFamily: 'sans-serif', textAlign: 'center', padding: '4rem 1.5rem' }}>
         <h1 style={{ fontSize: '1.125rem' }}>Algo deu errado</h1>
         <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>Seus dados estão seguros. Tente abrir a tela novamente.</p>
-        <button type="button" onClick={() => retry()} style={{ ...actionStyle, background: '#10b981', color: '#020617' }}>
+        <button type="button" onClick={() => retry()} style={{ ...actionStyle, background: '#3ddc97', color: '#0b201a' }}>
           Tentar novamente
         </button>
         {/* Link comum de propósito: o layout quebrou, então só um carregamento completo recupera o app. */}

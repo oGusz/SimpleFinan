@@ -27,8 +27,8 @@ import type {
   WebViewOpenWindowEvent,
 } from 'react-native-webview/lib/WebViewTypes';
 
-const BACKGROUND = '#0d1117';
-const EMERALD = '#10b981';
+const BACKGROUND = '#061510';
+const EMERALD = '#3ddc97';
 const NEXT_PORT = 3000;
 const SUPABASE_AUTHORIZE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/auth\/v1\/authorize\?/i;
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
