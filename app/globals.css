@@ -195,6 +195,9 @@ html {
   --sidebar-accent: oklch(0.279 0.03 170);
   --sidebar-accent-foreground: oklch(0.968 0.008 165);
   --sidebar-ring: oklch(0.797 0.164 159.7);
+  --surface: oklch(0.215 0.028 170 / 0.55);
+  --surface-muted: oklch(0.215 0.028 170 / 0.7);
+  --surface-border: oklch(0.321 0.041 170.5 / 0.8);
 }
 
 @layer base {
