@@ -4,8 +4,8 @@
   "description": "Organize contas, vencimentos, metas e investimentos em um só lugar",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#061510",
-  "theme_color": "#061510",
+  "background_color": "#1c2420",
+  "theme_color": "#1c2420",
   "orientation": "portrait",
   "lang": "pt-BR",
   "icons": [
