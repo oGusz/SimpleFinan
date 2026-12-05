@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Check, Crown, SlidersHorizontal } from 'lucide-react'
 
-import { startFreeTrial } from '@/app/actions/subscription'
+import { cancelFreeTrial, startFreeTrial } from '@/app/actions/subscription'
 import { BackButton } from '@/components/back-button'
+import { ConfirmDialog } from '@/components/ui/modal'
 import { useAppMode } from '@/context/AppModeContext'
 import { track } from '@/lib/analytics'
 import { formatDate } from '@/lib/format'
@@ -139,6 +140,9 @@ export default function PlanosPage() {
   const [offerings, setOfferings] = useState<Offerings>({ status: 'loading', packages: [] })
   const [offeringsAttempt, setOfferingsAttempt] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [canceling, setCanceling] = useState(false)
+  const [cancelError, setCancelError] = useState<string | null>(null)
 
   const onTrial = isPremium && subscription?.provider === 'trial'
   const confirmed = isPremium && !onTrial
@@ -275,6 +279,27 @@ export default function PlanosPage() {
     window.location.assign('/open-finance')
   }
 
+  const handleCancelTrial = async () => {
+    setCanceling(true)
+    setCancelError(null)
+    try {
+      const result = await cancelFreeTrial()
+      if (result.error) {
+        setCancelError(result.error)
+        return
+      }
+    } catch {
+      setCancelError('Não foi possível cancelar o teste. Verifique a conexão e tente de novo.')
+      return
+    } finally {
+      setCanceling(false)
+    }
+    track('trial_canceled')
+    await reloadSubscription()
+    setCancelOpen(false)
+    setMessage({ kind: 'success', text: 'Teste cancelado. Você está no plano Gratuito.' })
+  }
+
   const sendToNativeApp = async (type: 'purchase' | 'restore') => {
     setFlow('working')
     setMessage(null)
@@ -314,6 +339,8 @@ export default function PlanosPage() {
   const endedAt = periodEnd && new Date(periodEnd).getTime() <= Date.now() ? ` em ${formatDate(periodEnd)}` : ''
   const endedText = subscription?.provider === 'trial' ? `Seu teste terminou${endedAt}.` : `Sua assinatura terminou${endedAt}.`
   const hasEnded = Boolean(subscription) && !isPremium && subscription?.plan === 'premium'
+  // Só com o plano confirmado pelo banco: na dúvida, não dá para dizer que a pessoa está no Gratuito.
+  const onFreePlan = !loading && !isPremium && !subscriptionError
 
   const buyBlock = (
     <div className="space-y-3">
@@ -454,14 +481,26 @@ export default function PlanosPage() {
       <p className="text-center text-sm text-slate-200">Teste ativo até {formatDate(periodEnd)}</p>
     )
     const banksLink = onTrial && (
-      <Link href="/open-finance" className={PRIMARY_BUTTON}>Gerenciar bancos conectados</Link>
+      <>
+        <Link href="/open-finance" className={PRIMARY_BUTTON}>Gerenciar bancos conectados</Link>
+        <button
+          type="button"
+          onClick={() => {
+            setCancelError(null)
+            setCancelOpen(true)
+          }}
+          className="min-h-11 w-full cursor-pointer rounded-xl border border-slate-700 text-sm font-medium text-slate-200"
+        >
+          Cancelar teste grátis
+        </button>
+      </>
     )
 
     if (env.iap) {
       return (
         <div className="space-y-3">
           {trialNotice}
-          {hasEnded && <p className="text-center text-sm text-slate-200">{endedText}</p>}
+          {hasEnded && <p className="text-center text-sm text-slate-200">{endedText} Você está no plano Gratuito.</p>}
           {buyBlock}
           {banksLink}
         </div>
@@ -504,7 +543,7 @@ export default function PlanosPage() {
         {banksLink}
         {hasEnded ? (
           <p className="text-center text-sm text-slate-200">
-            {endedText} {subscription.provider === 'trial' ? 'Assine pelo app SimpleFinan' : 'Assine de novo pelo app SimpleFinan'}
+            {endedText} Você está no plano Gratuito. {subscription.provider === 'trial' ? 'Para voltar ao Premium, assine pelo app SimpleFinan' : 'Para voltar ao Premium, assine de novo pelo app SimpleFinan'}
           </p>
         ) : onTrial ? (
           <p className="text-center text-sm text-slate-300">Para continuar depois do teste, assine pelo app SimpleFinan</p>
@@ -560,14 +599,41 @@ export default function PlanosPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-800">
             <SlidersHorizontal className="h-5 w-5 text-slate-400" aria-hidden="true" />
           </div>
-          <div>
+          <div className="flex-1">
             <h2 className="text-sm font-bold text-white">Gratuito</h2>
             <p className="text-xs text-slate-400">Você insere os dados à mão</p>
           </div>
+          {onFreePlan && (
+            <span className="shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+              Seu plano
+            </span>
+          )}
         </div>
 
         <FeatureList items={FREE_FEATURES} />
+
+        {onFreePlan && (
+          <Link
+            href="/"
+            className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-700 text-sm font-medium text-slate-200"
+          >
+            Continuar no Gratuito
+          </Link>
+        )}
       </section>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title="Cancelar o teste grátis?"
+        description="O Premium termina agora e você volta ao plano Gratuito. Seus dados continuam guardados, os bancos conectados param de atualizar e o teste não pode ser usado de novo nesta conta."
+        confirmLabel="Cancelar teste"
+        cancelLabel="Manter teste"
+        destructive
+        loading={canceling}
+        error={cancelError}
+        onConfirm={handleCancelTrial}
+      />
     </main>
   )
 }

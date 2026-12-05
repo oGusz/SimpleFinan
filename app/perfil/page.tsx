@@ -69,9 +69,10 @@ function describePlan(subscription: SubscriptionInfo | null, isPremium: boolean)
 
   if (subscription?.plan === 'premium') {
     const endedAt = end && new Date(end).getTime() <= Date.now() ? ` em ${formatDate(end)}` : ''
+    // Sem acesso, a pessoa está no Gratuito: o fim do Premium é só um detalhe, não o plano dela.
     return {
-      title: subscription.provider === 'trial' ? `Seu teste terminou${endedAt}` : `Sua assinatura terminou${endedAt}`,
-      detail: 'Atualização pausada: os bancos conectados deixam de atualizar. Seus dados continuam guardados.',
+      title: 'Plano Gratuito',
+      detail: `${subscription.provider === 'trial' ? 'Seu teste grátis terminou' : 'Sua assinatura terminou'}${endedAt}. Os bancos conectados ficam pausados e seus dados continuam guardados.`,
     }
   }
 
@@ -429,6 +430,13 @@ export default function PerfilPage() {
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
 
+                    {subscription?.provider === 'trial' && (
+                      <Link href="/planos" className={ROW_LINK}>
+                        <span>Gerenciar teste grátis</span>
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    )}
+
                     {manageLink && (
                       <a href={manageLink} target="_blank" rel="noopener noreferrer" className={ROW_LINK}>
                         <span>Gerenciar assinatura</span>
@@ -461,7 +469,7 @@ export default function PerfilPage() {
                   </>
                 ) : (
                   <Link href="/planos" className={ROW_LINK}>
-                    <span>Conhecer o plano</span>
+                    <span>Conhecer o Premium</span>
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 )}

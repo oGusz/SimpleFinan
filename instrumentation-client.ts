@@ -7,6 +7,11 @@ const posthogToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 
 if (sentryOptions.dsn) Sentry.init(sentryOptions)
 
+if (!posthogToken && process.env.NODE_ENV === 'production') {
+  // Sem a chave, o pedido de métricas aparece mas nada chega ao PostHog.
+  console.warn('[Métricas] NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ausente: o PostHog está desligado.')
+}
+
 if (posthogToken) {
   posthog.init(posthogToken, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
