@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { AlertCircle, CalendarCheck, CalendarDays, Check, CircleHelp, Clock, List } from 'lucide-react'
 import { toggleBillStatus, type Bill } from '@/app/actions/finance'
 import { BillCalendar } from '@/components/bills/BillCalendar'
+import { BillIcon } from '@/components/bills/BillIcon'
 import { EditBillModal } from '@/components/bills/EditBillModal'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -356,6 +357,13 @@ export function UpcomingPayments({
 
                   const details = (
                     <>
+                      <span
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
+                          isPaid ? 'bg-slate-800/40 text-slate-500' : 'bg-slate-800/80 text-slate-200'
+                        }`}
+                      >
+                        <BillIcon bill={bill} className="size-4.5" />
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span

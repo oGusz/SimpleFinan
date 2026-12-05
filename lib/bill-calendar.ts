@@ -1,9 +1,12 @@
+import { billIconKey, type BillIconKey } from '@/lib/bill-icons'
 import { isOverdueCapable, isSettledBill } from '@/lib/finance-insights'
 
 export interface CalendarBill {
   due_date: string
   status: string
   read_only?: boolean
+  title?: string | null
+  category?: string | null
 }
 
 /** Cor da bolinha do dia: o pior caso do dia é o que aparece. */
@@ -46,9 +49,11 @@ export function billDayStatus(bill: CalendarBill, today: string): DayStatus {
 export interface CalendarDay {
   count: number
   status: DayStatus
+  /** Ícone da conta que dá a cor ao dia. */
+  icon: BillIconKey
 }
 
-/** Agrupa as contas por dia de vencimento, com a contagem e a cor de cada dia. */
+/** Agrupa as contas por dia de vencimento, com a contagem, a cor e o ícone de cada dia. */
 export function summarizeByDay(bills: CalendarBill[], today: string): Map<string, CalendarDay> {
   const days = new Map<string, CalendarDay>()
   for (const bill of bills) {
@@ -57,10 +62,13 @@ export function summarizeByDay(bills: CalendarBill[], today: string): Map<string
     const status = billDayStatus(bill, today)
     const current = days.get(dueDay)
     if (!current) {
-      days.set(dueDay, { count: 1, status })
+      days.set(dueDay, { count: 1, status, icon: billIconKey(bill) })
     } else {
       current.count += 1
-      if (STATUS_WEIGHT[status] > STATUS_WEIGHT[current.status]) current.status = status
+      if (STATUS_WEIGHT[status] > STATUS_WEIGHT[current.status]) {
+        current.status = status
+        current.icon = billIconKey(bill)
+      }
     }
   }
   return days
