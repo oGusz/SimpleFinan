@@ -165,3 +165,11 @@ export function buildCompositionSeries(
 
   return { points, includedTickers, excludedTickers }
 }
+
+/**
+ * Chave da consulta de 12 meses usada pela Carteira. Plano de aporte e Painel de FIIs usam a mesma,
+ * para o SWR reaproveitar uma resposta só e não gastar o limite por hora duas vezes.
+ */
+export function benchmarks12mKey(tickers: string[]) {
+  return `/api/benchmarks?range=12m&tickers=${[...new Set(tickers)].sort().join(',')}`
+}

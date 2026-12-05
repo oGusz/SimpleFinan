@@ -30,6 +30,7 @@ import { getAppUrl, isEmailConfigured, sendEmail } from '@/lib/email/send'
 import { hasPremiumAccess } from '@/lib/plans'
 import { retryFailedImports } from '@/lib/pluggy/server'
 import { syncCvmAnnouncements, type CvmSyncResult } from '@/lib/cvm-sync'
+import { syncFiiMonthly, type FiiSyncResult } from '@/lib/fii-sync'
 import { runGamificationJobs, type GamificationJobsResult } from '@/lib/gamification-jobs'
 import { runMarketJobs, type MarketJobsResult } from '@/lib/market-jobs'
 import { isPushEnabled, sendPushToUser } from '@/lib/push'
@@ -486,9 +487,20 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Depois de tudo: baixar o informe de FIIs é o passo mais pesado e só roda às segundas.
+  const runFii = async (): Promise<FiiSyncResult | 'falhou'> => {
+    try {
+      return await syncFiiMonthly(admin, today)
+    } catch (error) {
+      console.error('[Cron] Falha ao atualizar o informe mensal de FIIs:', error)
+      return 'falhou'
+    }
+  }
+
   if (!emailEnabled && !pushEnabled) {
     const gamification = await runGamification()
-    return NextResponse.json({ ok: true, email: 'desativado', cvm, market, gamification })
+    const fii = await runFii()
+    return NextResponse.json({ ok: true, email: 'desativado', cvm, fii, market, gamification })
   }
 
   try {
@@ -504,7 +516,8 @@ export async function GET(req: NextRequest) {
     const summaries = emailEnabled && today.endsWith('-01') ? await sendMonthlySummaries(admin, today) : 0
     const trialNotices = emailEnabled ? await sendTrialNotices(admin, today) : 0
     const gamification = await runGamification()
-    return NextResponse.json({ ok: true, generated, reminders, summaries, trialNotices, cvm, market, gamification })
+    const fii = await runFii()
+    return NextResponse.json({ ok: true, generated, reminders, summaries, trialNotices, cvm, fii, market, gamification })
   } catch (error) {
     console.error('[Cron] Falha na rotina diária:', error)
     return NextResponse.json({ error: 'Falha na rotina diária' }, { status: 500 })

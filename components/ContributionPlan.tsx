@@ -10,7 +10,7 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { useToast } from '@/components/ui/toast'
 import { UNAVAILABLE_ERROR, usePortfolio, type Asset } from '@/context/PortfolioContext'
 import { ASSET_CATEGORIES, CATEGORY_COLORS, type AssetCategory } from '@/lib/asset-classification'
-import { buildCompositionSeries, type BenchmarkId, type BenchmarksResponse } from '@/lib/benchmarks'
+import { benchmarks12mKey, buildCompositionSeries, type BenchmarkId, type BenchmarksResponse } from '@/lib/benchmarks'
 import {
   annualize,
   buildScenarios,
@@ -99,10 +99,10 @@ function useMarketRates(assets: Asset[], total: number, income: number) {
     () => assets.filter((asset) => isExchangeTicker(asset.ticker)).map((asset) => ({ ticker: asset.ticker, quantity: asset.quantity })),
     [assets],
   )
-  const tickers = useMemo(() => [...new Set(holdings.map((holding) => holding.ticker))].sort().join(','), [holdings])
-  // Mesma chave da tela de índices: o SWR reaproveita a resposta e não gasta outra consulta do limite.
+  const key = useMemo(() => benchmarks12mKey(holdings.map((holding) => holding.ticker)), [holdings])
+  // Mesma chave do Painel de FIIs: o SWR reaproveita a resposta e não gasta outra consulta do limite.
   const settled = isLoaded && (isSynced || loadError)
-  const { data, error, isLoading } = useSWR(settled ? `/api/benchmarks?range=12m&tickers=${tickers}` : null, fetchBenchmarks, {
+  const { data, error, isLoading } = useSWR(settled ? key : null, fetchBenchmarks, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   })

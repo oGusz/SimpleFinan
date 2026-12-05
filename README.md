@@ -71,6 +71,7 @@ Execute no SQL Editor do Supabase, nesta ordem, os arquivos de `lib/supabase/`:
 7. `migration_card_bills.sql`
 8. `migration_commercial.sql`
 9. `migration_salary.sql` (planejamento de salário; sem ela, a tela Salário avisa que não está disponível)
+10. `migration_fii.sql` (Painel de FIIs com P/VP e segmento do informe mensal da CVM; sem ela, o painel mostra só DY e peso)
 
 Sem `migration_card_bills.sql`, as faturas de cartão somem sem nenhum aviso, porque o código tolera a falta da tabela. `migration_commercial.sql` depende dela e de `public.handle_updated_at`, criada em `schema.sql`.
 

@@ -17,6 +17,9 @@ const marketJobs = vi.hoisted(() => ({
 const cvmSync = vi.hoisted(() => ({
   syncCvmAnnouncements: vi.fn(async () => ({ status: 'ok' as const, tickers: 0, announcements: 0 })),
 }))
+const fiiSync = vi.hoisted(() => ({
+  syncFiiMonthly: vi.fn(async () => ({ status: 'pulado' as const, funds: 0 })),
+}))
 const gamificationJobs = vi.hoisted(() => ({
   runGamificationJobs: vi.fn(async () => ({ users: 0, pending: 0, pushes: 0 })),
 }))
@@ -27,6 +30,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@sentry/nextjs', () => sentry)
 vi.mock('@/lib/cvm-sync', () => cvmSync)
+vi.mock('@/lib/fii-sync', () => fiiSync)
 vi.mock('@/lib/market-jobs', () => marketJobs)
 vi.mock('@/lib/gamification-jobs', () => gamificationJobs)
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -411,6 +415,7 @@ describe('rotina diária', () => {
       ok: true,
       email: 'desativado',
       cvm: { status: 'ok', tickers: 0, announcements: 0 },
+      fii: { status: 'pulado', funds: 0 },
       market: { snapshots: 0, priceAlerts: 0, announcementAlerts: 0, missingQuotes: 0 },
       gamification: { users: 0, pending: 0, pushes: 0 },
     })
@@ -437,6 +442,15 @@ describe('rotina diária', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ ok: true, cvm: 'falhou' })
     expect(cvmSync.syncCvmAnnouncements).toHaveBeenCalled()
+  })
+
+  it('o informe de FIIs fora do ar não derruba a rotina', async () => {
+    const lt = vi.fn().mockResolvedValue({ error: null })
+    admin.from.mockReturnValue({ delete: () => ({ lt }) })
+    fiiSync.syncFiiMonthly.mockRejectedValueOnce(new Error('CVM fora do ar'))
+    const response = await dailyCron(cronRequest('Bearer cron-secreto'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ ok: true, fii: 'falhou', gamification: { users: 0, pending: 0, pushes: 0 } })
   })
 
   it('tenta de novo a importação que falhou, mesmo sem e-mail nem push', async () => {

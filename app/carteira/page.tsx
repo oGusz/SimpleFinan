@@ -17,6 +17,8 @@ import { formatBRL, formatPercent } from '@/lib/format'
 import { totalValue } from '@/lib/portfolio-metrics'
 
 // O plano busca índices e fica no fim da tela: carrega à parte para não atrasar a lista de ativos.
+const FiiPanel = dynamic(() => import('@/components/FiiPanel').then((module) => module.FiiPanel), { ssr: false })
+
 const ContributionPlan = dynamic(() => import('@/components/ContributionPlan').then((module) => module.ContributionPlan), {
   ssr: false,
   loading: () => (
@@ -146,7 +148,10 @@ export default function CarteiraPage() {
       <PortfolioManager readOnly={isOpenFinance} />
 
       {assets.length > 0 && (
-        <ContributionPlan assets={assets} />
+        <>
+          <FiiPanel assets={assets} />
+          <ContributionPlan assets={assets} />
+        </>
       )}
 
       <nav aria-label="Mais sobre a carteira" className="surface flex flex-col divide-y divide-slate-800 px-4">

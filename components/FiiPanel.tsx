@@ -1,0 +1,160 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import useSWR from 'swr'
+import { Building2, CircleAlert } from 'lucide-react'
+import { InvestmentDisclaimer } from '@/components/investment-disclaimer'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { usePortfolio, type Asset } from '@/context/PortfolioContext'
+import { benchmarks12mKey, type BenchmarksResponse } from '@/lib/benchmarks'
+import { categoryOf } from '@/lib/contribution-plan'
+import {
+  buildFiiInsights,
+  segmentConcentration,
+  sortFiiInsights,
+  type FiiFundsResponse,
+  type FiiSort,
+} from '@/lib/fii'
+import { formatDate, formatMonthYear, formatPercent } from '@/lib/format'
+import { isExchangeTicker } from '@/lib/tickers'
+import { cn } from '@/lib/utils'
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response.json()
+}
+
+const SORTS: { id: FiiSort; label: string }[] = [
+  { id: 'below-target', label: 'Alvo' },
+  { id: 'dividend-yield', label: 'DY' },
+  { id: 'pvp', label: 'P/VP' },
+  { id: 'weight', label: 'Peso' },
+]
+
+const ratio = (value: number | null) =>
+  value === null ? '—' : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] text-slate-400">{label}</dt>
+      <dd className="text-sm font-semibold text-white">{value}</dd>
+      {note && <dd className="text-[11px] text-slate-500">{note}</dd>}
+    </div>
+  )
+}
+
+export function FiiPanel({ assets }: { assets: Asset[] }) {
+  const { isLoaded, isSynced, loadError } = usePortfolio()
+  const fiis = useMemo(
+    () => assets.filter((asset) => isExchangeTicker(asset.ticker) && categoryOf(asset) === 'Fundos imobiliários' && asset.quantity > 0),
+    [assets],
+  )
+  const settled = isLoaded && (isSynced || loadError)
+  const fiiTickers = useMemo(() => [...new Set(fiis.map((asset) => asset.ticker))].sort().join(','), [fiis])
+  const closesKey = useMemo(() => benchmarks12mKey(assets.filter((asset) => isExchangeTicker(asset.ticker)).map((asset) => asset.ticker)), [assets])
+
+  const { data: funds } = useSWR(settled && fiiTickers ? `/api/fii?tickers=${fiiTickers}` : null, fetchJson<FiiFundsResponse>, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  })
+  const { data: benchmarks } = useSWR(settled && fiiTickers ? closesKey : null, fetchJson<BenchmarksResponse>, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  })
+
+  const [sort, setSort] = useState<FiiSort>('below-target')
+
+  const insights = useMemo(() => {
+    const byTicker = new Map((funds?.funds ?? []).map((fund) => [fund.ticker, fund]))
+    return buildFiiInsights(fiis, byTicker, benchmarks?.tickerCloses ?? {})
+  }, [fiis, funds, benchmarks])
+
+  if (fiis.length === 0) return null
+
+  const hasTargets = insights.some((item) => item.target !== null)
+  const options = SORTS.filter((option) => (option.id === 'below-target' ? hasTargets : option.id === 'pvp' ? insights.some((item) => item.pvp !== null) : true))
+  const activeSort = options.some((option) => option.id === sort) ? sort : 'weight'
+  const sorted = sortFiiInsights(insights, activeSort)
+  const concentration = segmentConcentration(insights)
+  const referenceMonth = funds?.funds.map((fund) => fund.reference_month).sort().at(-1)
+
+  return (
+    <section aria-labelledby="painel-fiis" className="surface flex w-full flex-col gap-4 p-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="painel-fiis" className="flex items-center gap-2 text-lg font-bold text-white">
+          <Building2 className="size-5 text-emerald-400" aria-hidden="true" />
+          Seus FIIs
+        </h2>
+        <p className="text-sm text-slate-400">Dados de cada fundo e o que mudou. A decisão de onde aportar é sua.</p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs text-slate-400">Ordenar por (mais abaixo do alvo, maior DY, menor P/VP, menor peso):</p>
+        <SegmentedControl label="Ordenar FIIs" options={options} value={activeSort} onChange={setSort} />
+      </div>
+
+      {concentration && (
+        <p className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {formatPercent(concentration.percent, { digits: 0 })} dos seus FIIs são de {concentration.segment.toLowerCase()}.
+        </p>
+      )}
+
+      <ul className="flex flex-col gap-2">
+        {sorted.map((item) => (
+          <li key={item.ticker} className="animate-in fade-in flex flex-col gap-2.5 rounded-xl bg-slate-950/60 p-3 duration-300">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white">{item.ticker}</p>
+                {item.segment && <p className="truncate text-xs text-slate-400">{item.segment}</p>}
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-semibold text-white">{formatPercent(item.weight)}</p>
+                <p className="text-[11px] text-slate-400">{item.target === null ? 'dos seus FIIs' : `alvo ${formatPercent(item.target)}`}</p>
+              </div>
+            </div>
+
+            {item.target !== null && (
+              <div aria-hidden="true" className="relative h-1.5 w-full rounded-full bg-slate-900">
+                <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${Math.min(100, item.weight)}%` }} />
+                <div className="absolute top-[-3px] h-3 w-0.5 rounded bg-slate-300" style={{ left: `${Math.min(100, item.target)}%` }} />
+              </div>
+            )}
+
+            <dl className="grid grid-cols-3 gap-2">
+              <Stat label="DY 12m" value={item.dividendYield === null ? '—' : formatPercent(item.dividendYield)} />
+              <Stat label="P/VP" value={ratio(item.pvp)} note={item.pvpAverage !== null ? `média ${ratio(item.pvpAverage)}` : undefined} />
+              <Stat
+                label="Último provento"
+                value={item.lastDividendChange === null ? '—' : formatPercent(item.lastDividendChange, { signed: true, digits: 0 })}
+                note={item.lastDividendDate ? `vs. média · ${formatDate(item.lastDividendDate)}` : undefined}
+              />
+            </dl>
+
+            {item.alerts.length > 0 && (
+              <ul className="flex flex-col gap-1 border-t border-slate-800 pt-2">
+                {item.alerts.map((alert) => (
+                  <li key={alert} className="flex items-start gap-1.5 text-xs text-amber-200">
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+                    {alert}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-1 border-t border-slate-800 pt-3">
+        <p className="text-xs text-slate-400">
+          {funds?.status === 'unavailable' || !referenceMonth
+            ? 'P/VP e segmento aparecem quando o informe mensal da CVM estiver disponível.'
+            : `P/VP e segmento pelo informe mensal da CVM de ${formatMonthYear(Number(referenceMonth.slice(0, 4)), Number(referenceMonth.slice(5, 7)))}. DY e proventos pelos últimos 12 meses.`}
+        </p>
+        <InvestmentDisclaimer />
+      </div>
+    </section>
+  )
+}
