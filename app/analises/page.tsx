@@ -20,7 +20,7 @@ import { usePortfolio } from '@/context/PortfolioContext'
 import { normalizeCategory } from '@/lib/asset-classification'
 import { lastMonths, todayInBrazil } from '@/lib/finance-insights'
 
-const SKELETON_CLASS = 'animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60'
+const SKELETON_CLASS = 'skeleton'
 
 // O recharts é pesado: só é baixado quando existe dado para desenhar.
 const PortfolioCharts = dynamic(

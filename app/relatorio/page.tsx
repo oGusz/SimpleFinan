@@ -116,7 +116,7 @@ export default function RelatorioPage() {
       ) : !data || (isLoading && !report) ? (
         <div aria-busy="true" className="space-y-3">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="h-32 animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60" />
+            <div key={key} className="h-32 skeleton" />
           ))}
         </div>
       ) : !data.premium ? (

@@ -3,12 +3,14 @@
 import { useEffect, useRef, type ComponentType } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { motion } from 'framer-motion'
 import { Home, Plus, Target, User, Wallet, Zap } from 'lucide-react'
 import { INTERNAL_NAV_KEY } from '@/components/back-button'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { useAppMode } from '@/context/AppModeContext'
 import { safeSessionSet } from '@/lib/safe-storage'
 import { cn } from '@/lib/utils'
+import { SPRING } from '@/components/ui/motion'
 
 export const ROUTES_WITHOUT_NAV = [
   '/login',
@@ -38,7 +40,7 @@ const matches = (pathname: string, route: string) =>
   route === '/' ? pathname === '/' : pathname === route || pathname.startsWith(`${route}/`)
 
 const ITEM_CLASS =
-  'flex h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-end gap-0.5 rounded-2xl pb-1 text-[11px] leading-[14px] transition-transform active:scale-95'
+  'relative flex h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-end gap-0.5 rounded-2xl pb-1 text-[11px] leading-[14px] transition-transform active:scale-95'
 
 function NavItem({ href, label, icon: Icon, active }: {
   href: string
@@ -52,8 +54,23 @@ function NavItem({ href, label, icon: Icon, active }: {
       aria-current={active ? 'page' : undefined}
       className={cn(ITEM_CLASS, active ? 'font-semibold text-emerald-400' : 'text-slate-400 hover:text-slate-200')}
     >
-      <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
-      {label}
+      {/* A pílula desliza da aba anterior até a nova, como nos apps nativos. */}
+      {active && (
+        <motion.span
+          layoutId="bottom-nav-pill"
+          transition={SPRING}
+          aria-hidden="true"
+          className="absolute inset-x-1 inset-y-1 rounded-2xl bg-emerald-500/10"
+        />
+      )}
+      <motion.span
+        className="relative flex"
+        animate={active ? { y: [0, -3, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+      >
+        <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
+      </motion.span>
+      <span className="relative">{label}</span>
     </Link>
   )
 }

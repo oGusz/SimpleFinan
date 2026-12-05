@@ -128,6 +128,10 @@ html {
   --sidebar-accent-foreground: oklch(0.968 0.004 258);
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.765 0.177 163.223);
+  /* Superfície dos cards (utilitários surface e skeleton): trocar a paleta muda só aqui. */
+  --surface: rgb(15 23 42 / 0.45);
+  --surface-muted: rgb(15 23 42 / 0.6);
+  --surface-border: rgb(30 41 59 / 0.8);
 }
 
 @layer base {
@@ -194,4 +198,78 @@ input, select, textarea {
 [role="alertdialog"]:focus-visible,
 [tabindex="-1"]:focus-visible {
   outline: none;
+}
+
+/* ─── Base visual comum ────────────────────────────────────────────────────── */
+
+/* Superfície padrão dos cards: mesma borda, fundo e sombra em todas as telas. */
+@utility surface {
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--surface-border);
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+
+/* Resposta ao toque igual em botões e cards clicáveis. */
+@utility press {
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Carregamento com brilho que corre pelo card, no lugar do piscar. */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--surface-border);
+  background-color: var(--surface-muted);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05), transparent);
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Sem movimento, o brilho vira um fundo fixo: um card parado não parece travado. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    display: none;
+  }
+}
+
+/* Os filhos diretos entram em sequência. Só preenche antes de começar: no fim não sobra transform. */
+.stagger > * {
+  animation: rise-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(6) { animation-delay: 200ms; }
+.stagger > :nth-child(7) { animation-delay: 240ms; }
+.stagger > :nth-child(n + 8) { animation-delay: 280ms; }
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* O atraso continuaria valendo mesmo com a duração zerada: sem movimento, tudo aparece junto. */
+@media (prefers-reduced-motion: reduce) {
+  .stagger > * {
+    animation: none;
+  }
 }

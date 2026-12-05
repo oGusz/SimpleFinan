@@ -11,6 +11,7 @@ import { getNativeInfo } from '@/lib/native-bridge'
 import { unregisterPushToken } from '@/lib/push-registration'
 import { deleteAccount, exportMyData } from '@/app/actions/account'
 import { PreferenceToggles } from '@/components/preference-toggles'
+import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
 import { useAppMode, type SubscriptionInfo } from '@/context/AppModeContext'
 import { formatDate, plural } from '@/lib/format'
@@ -332,9 +333,7 @@ export default function PerfilPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
-      <header className="flex min-h-11 items-center justify-center">
-        <h1 className="text-base font-bold tracking-tight text-white">Meu Perfil</h1>
-      </header>
+      <PageHeader icon={User} title="Meu Perfil" tone="slate" />
 
       {loading ? (
         <div role="status" className="flex flex-col items-center justify-center gap-3 py-20 text-slate-400">
@@ -342,7 +341,7 @@ export default function PerfilPage() {
           <span className="text-xs font-medium tracking-wide">Carregando dados...</span>
         </div>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="stagger flex flex-col gap-5">
           {loadFailed && (
             <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-400">
               Não foi possível carregar seus dados. Verifique a conexão e abra esta tela de novo.

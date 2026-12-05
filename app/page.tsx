@@ -23,7 +23,7 @@ import { totalValue } from '@/lib/portfolio-metrics'
 import { createClient } from '@/lib/supabase/client'
 
 const NO_BILLS: Bill[] = []
-const SKELETON_CLASS = 'animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60'
+const SKELETON_CLASS = 'skeleton'
 
 interface UserProfile {
   name: string
@@ -163,7 +163,7 @@ export default function Page() {
     : monthComparisonFootnote({ isOpenFinance, history, openFinance, month, year, isCurrentMonth })
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
+    <main className="stagger mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
       <header className="flex items-center gap-3">
         {userProfile.avatarUrl ? (
           <img
@@ -210,7 +210,7 @@ export default function Page() {
         <DashboardSkeleton />
       ) : isNewAccount ? (
         <>
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+          <section className="surface p-4">
             <h2 className="text-base font-bold text-white">Boas-vindas ao SimpleFinan</h2>
             <p className="mt-1 text-sm text-slate-300">
               Conforme você adiciona seus dados, este painel passa a mostrar o que há para pagar e quanto você tem investido.
@@ -236,7 +236,7 @@ export default function Page() {
 
           <section
             aria-busy={showingOtherMonth}
-            className={`rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 ${dimClass}`}
+            className={`surface p-4 ${dimClass}`}
           >
             <SummaryBar bills={bills} patrimonio={patrimonio} footnote={footnote} />
           </section>
@@ -286,7 +286,7 @@ export default function Page() {
           <section
             id="contas"
             aria-busy={showingOtherMonth}
-            className={`scroll-mt-4 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 ${dimClass}`}
+            className={`scroll-mt-4 surface p-4 ${dimClass}`}
           >
             <UpcomingPayments
               bills={listBills}
@@ -302,12 +302,12 @@ export default function Page() {
           {goals === null ? (
             <BlockNotice onRetry={() => refreshDashboard()}>Não foi possível carregar suas metas.</BlockNotice>
           ) : (
-            <section className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+            <section className="surface p-4">
               <FinancialGoalsSection goals={goals} onRefresh={() => refreshDashboard()} compact />
             </section>
           )}
 
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-4 py-1">
+          <section className="surface px-4 py-1">
             <Link href="/carteira" className="flex min-h-11 items-center justify-between gap-3 py-2">
               <span className="min-w-0 text-sm text-slate-300">Patrimônio em investimentos</span>
               <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-white">

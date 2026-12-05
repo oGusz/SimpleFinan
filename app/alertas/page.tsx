@@ -124,7 +124,7 @@ export default function AlertasPage() {
       </header>
 
       {planLoading ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60" />
+        <div aria-busy="true" className="h-40 skeleton" />
       ) : !isPremium ? (
         <section className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.07] p-4">
           <div className="flex items-center gap-2">
