@@ -9,10 +9,7 @@ import { decryptAmount, encryptAmount, hasSalaryKey, SalaryKeyMissingError } fro
 import {
   buildSalaryPlan,
   classifyBill,
-  DEFAULT_PAY_FIRST_PERCENT,
   isStrategyId,
-  MAX_PAY_FIRST_PERCENT,
-  MIN_PAY_FIRST_PERCENT,
   type ClassifiedBill,
   type PlanBill,
   type SalaryPlan,
@@ -27,7 +24,6 @@ export interface SalaryProfile {
   extraIncome: number
   payday: number | null
   strategy: StrategyId | null
-  payFirstPercent: number
 }
 
 export type SalaryPlanData =
@@ -44,7 +40,6 @@ interface ProfileRow {
   extra_income_encrypted: string | null
   payday: number | null
   strategy: string | null
-  pay_first_percent: number | null
   bill_kinds: Record<string, unknown> | null
 }
 
@@ -78,7 +73,7 @@ export async function getSalaryPlan(): Promise<SalaryPlanData> {
 
   const { data: row, error } = await supabase
     .from('salary_profiles')
-    .select('salary_encrypted, extra_income_encrypted, payday, strategy, pay_first_percent, bill_kinds')
+    .select('salary_encrypted, extra_income_encrypted, payday, strategy, bill_kinds')
     .eq('user_id', user.id)
     .maybeSingle<ProfileRow>()
   if (error) {
@@ -98,7 +93,6 @@ export async function getSalaryPlan(): Promise<SalaryPlanData> {
     extraIncome,
     payday: row.payday,
     strategy: isStrategyId(row.strategy) ? row.strategy : null,
-    payFirstPercent: row.pay_first_percent ?? DEFAULT_PAY_FIRST_PERCENT,
   }
   const kinds = readKinds(row.bill_kinds)
 
@@ -156,13 +150,12 @@ export async function saveSalaryProfile(input: {
   salary: number
   extraIncome: number
   payday: number | null
-  payFirstPercent: number
 }): Promise<ActionResult> {
   try {
     const { supabase, user } = await getUser()
     if (!user) return actionError('Usuário não autenticado.')
 
-    const { salary, extraIncome, payday, payFirstPercent } = input
+    const { salary, extraIncome, payday } = input
     if (!isValidAmount(salary) || salary <= 0 || salary > MAX_SALARY) {
       return actionError('Informe um salário válido.')
     }
@@ -172,9 +165,6 @@ export async function saveSalaryProfile(input: {
     if (payday !== null && (!Number.isInteger(payday) || payday < 1 || payday > 31)) {
       return actionError('O dia do pagamento vai de 1 a 31.')
     }
-    if (!Number.isInteger(payFirstPercent) || payFirstPercent < MIN_PAY_FIRST_PERCENT || payFirstPercent > MAX_PAY_FIRST_PERCENT) {
-      return actionError(`O percentual para investir vai de ${MIN_PAY_FIRST_PERCENT}% a ${MAX_PAY_FIRST_PERCENT}%.`)
-    }
 
     const { error } = await supabase.from('salary_profiles').upsert(
       {
@@ -182,7 +172,6 @@ export async function saveSalaryProfile(input: {
         salary_encrypted: encryptAmount(salary, user.id),
         extra_income_encrypted: extraIncome > 0 ? encryptAmount(extraIncome, user.id) : null,
         payday,
-        pay_first_percent: payFirstPercent,
       },
       { onConflict: 'user_id' },
     )

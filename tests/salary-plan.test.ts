@@ -5,6 +5,7 @@ import {
   classifyBill,
   daysUntilPayday,
   recommendStrategy,
+  suggestPayFirstPercent,
   summarizeSpending,
   type PlanBill,
 } from '@/lib/salary-plan'
@@ -111,7 +112,6 @@ describe('buildSalaryPlan', () => {
     salary: 3000,
     extraIncome: 0,
     payday: 5,
-    payFirstPercent: 15,
     strategy: null,
     goalsMonthly: 0,
     bills: current,
@@ -141,6 +141,35 @@ describe('buildSalaryPlan', () => {
     // Do dia 10/12 ao dia 5/1 são 26 dias; sobram 5000 - 2900 = 2100.
     expect(plan.daysToPayday).toBe(26)
     expect(plan.dailyBudget).toBeCloseTo(2100 / 26)
+  })
+})
+
+describe('suggestPayFirstPercent', () => {
+  it('escolhe o maior múltiplo de 5% que ainda cobre os gastos, até 20%', () => {
+    expect(suggestPayFirstPercent(5000, 4200)).toBe(15)
+    expect(suggestPayFirstPercent(5000, 1000)).toBe(20)
+  })
+
+  it('nunca fica abaixo de 5%, mesmo com o mês apertado', () => {
+    expect(suggestPayFirstPercent(3000, 3500)).toBe(5)
+    expect(suggestPayFirstPercent(0, 100)).toBe(5)
+  })
+
+  it('o plano usa o percentual calculado, sem perguntar à pessoa', () => {
+    const plan = buildSalaryPlan({
+      salary: 5000,
+      extraIncome: 0,
+      payday: null,
+      strategy: null,
+      goalsMonthly: 0,
+      bills: [classifyBill(bill({ title: 'Aluguel', amount: 4200, category: 'Moradia', is_recurring: true }))],
+      history: [],
+      today: '2026-12-10',
+    })
+    expect(plan.payFirstPercent).toBe(15)
+    const payFirst = plan.strategies.find((item) => item.id === 'pague-se-primeiro')!
+    expect(payFirst.buckets[0]).toMatchObject({ percent: 15, target: 750 })
+    expect(payFirst.fits).toBe(true)
   })
 })
 

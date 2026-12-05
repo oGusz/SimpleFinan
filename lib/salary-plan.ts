@@ -15,9 +15,16 @@ export type StrategyId = (typeof STRATEGY_IDS)[number]
 export const isStrategyId = (value: unknown): value is StrategyId =>
   typeof value === 'string' && (STRATEGY_IDS as readonly string[]).includes(value)
 
-export const DEFAULT_PAY_FIRST_PERCENT = 15
+// No "pague-se primeiro", o app escolhe quanto investir: o maior múltiplo de 5% entre 5% e 20%
+// que ainda deixa os gastos previstos cobertos. A pessoa não precisa adivinhar o percentual.
 export const MIN_PAY_FIRST_PERCENT = 5
-export const MAX_PAY_FIRST_PERCENT = 50
+export const MAX_PAY_FIRST_PERCENT = 20
+
+export function suggestPayFirstPercent(income: number, expectedSpending: number) {
+  if (income <= 0) return MIN_PAY_FIRST_PERCENT
+  const room = Math.floor(((income - expectedSpending) / income) * 20) * 5
+  return Math.min(MAX_PAY_FIRST_PERCENT, Math.max(MIN_PAY_FIRST_PERCENT, room))
+}
 
 /** Acima disto, as contas fixas engessam o mês: qualquer imprevisto já não cabe. */
 export const FIXED_COMMITMENT_LIMIT = 0.5
@@ -216,7 +223,7 @@ export const STRATEGY_INFO: Record<StrategyId, { name: string; description: stri
   },
   'pague-se-primeiro': {
     name: 'Pague-se primeiro',
-    description: 'No dia do salário, uma parte vai direto para investimento. O resto fica livre.',
+    description: 'No dia do salário, uma parte vai direto para investimento. O resto fica livre para o mês.',
   },
   'seis-potes': {
     name: '6 potes',
@@ -233,9 +240,17 @@ function bucket(label: string, percent: number, income: number, actual: number |
   return { label, percent, target, actual, over: actual === null ? 0 : Math.max(0, actual - target) }
 }
 
-function result(id: StrategyId, buckets: StrategyBucket[], savingsTarget: number): StrategyResult {
+function result(id: StrategyId, buckets: StrategyBucket[], savingsTarget: number, description?: string): StrategyResult {
   const totalOver = buckets.reduce((sum, item) => sum + item.over, 0)
-  return { id, ...STRATEGY_INFO[id], buckets, savingsTarget, totalOver, fits: totalOver === 0 }
+  return {
+    id,
+    ...STRATEGY_INFO[id],
+    ...(description ? { description } : {}),
+    buckets,
+    savingsTarget,
+    totalOver,
+    fits: totalOver === 0,
+  }
 }
 
 export function buildStrategies(
@@ -271,6 +286,7 @@ export function buildStrategies(
       'pague-se-primeiro',
       [bucket('Investir no dia do salário', payFirst, income, null), bucket('Livre para gastar', 100 - payFirst, income, spending.total)],
       (income * payFirst) / 100,
+      `No dia do salário, ${payFirst}% vai direto para investimento. O app calculou esse valor para os seus gastos caberem no resto.`,
     ),
     result(
       'seis-potes',
@@ -363,7 +379,6 @@ export interface SalaryPlanInput {
   salary: number
   extraIncome: number
   payday: number | null
-  payFirstPercent: number
   strategy: StrategyId | null
   goalsMonthly: number
   bills: ClassifiedBill[]
@@ -380,6 +395,7 @@ export interface SalaryPlan {
   /** Previsão de quanto sobra no fim do mês, contando o gasto variável que costuma aparecer. */
   projectedSurplus: number
   expectedVariable: number
+  payFirstPercent: number
   fixedRatio: number
   daysToPayday: number | null
   /** Quanto dá para gastar por dia até o próximo salário, sem contar as contas ainda não pagas. */
@@ -390,19 +406,17 @@ export interface SalaryPlan {
 export function buildSalaryPlan(input: SalaryPlanInput): SalaryPlan {
   const income = Math.max(0, input.salary) + Math.max(0, input.extraIncome)
   const spending = summarizeSpending(input.bills)
-  const strategies = buildStrategies(income, spending, {
-    payFirstPercent: input.payFirstPercent,
-    goalsMonthly: input.goalsMonthly,
-  })
-  const recommended = recommendStrategy(strategies)
-  const active = input.strategy ?? recommended
-  const activeResult = strategies.find((item) => item.id === active) as StrategyResult
-
   const history = averageHistory(input.history)
   // O gasto variável do mês ainda pode crescer: vale o maior entre o lançado e a média dos meses anteriores.
   const variableSoFar = spending.total - spending.fixed
   const expectedVariable = Math.max(variableSoFar, history.variable)
   const expectedSpending = spending.fixed + expectedVariable
+
+  const payFirstPercent = suggestPayFirstPercent(income, expectedSpending)
+  const strategies = buildStrategies(income, spending, { payFirstPercent, goalsMonthly: input.goalsMonthly })
+  const recommended = recommendStrategy(strategies)
+  const active = input.strategy ?? recommended
+  const activeResult = strategies.find((item) => item.id === active) as StrategyResult
   const projectedSurplus = income - expectedSpending
   const fixedRatio = income > 0 ? spending.fixed / income : 0
 
@@ -495,6 +509,7 @@ export function buildSalaryPlan(input: SalaryPlanInput): SalaryPlan {
     active,
     projectedSurplus,
     expectedVariable,
+    payFirstPercent,
     fixedRatio,
     daysToPayday,
     dailyBudget,
