@@ -4,10 +4,11 @@ import Link from 'next/link'
 import { BackButton } from '@/components/back-button'
 import { LEGAL, legalValue } from '@/lib/legal'
 import { MAX_CONNECTED_BANKS, TRIAL_DAYS } from '@/lib/plans'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 
 export const metadata: Metadata = {
   title: 'Suporte — SimpleFinan',
-  description: 'Fale com o suporte do SimpleFinan e veja como conectar um banco, cancelar a assinatura, recuperar a senha e excluir a conta.',
+  description: 'Fale com o suporte do SimpleFinan e veja como importar o extrato do banco, cancelar a assinatura, recuperar a senha e excluir a conta.',
 }
 
 const H2 = 'pt-2 text-base font-semibold text-white'
@@ -36,12 +37,29 @@ export default function SuportePage() {
         . Informe o e-mail da sua conta e descreva o que aconteceu. Nunca envie senhas nem dados completos de cartão.
       </p>
 
-      <h2 className={H2}>Como conecto um banco?</h2>
-      <p>
-        A conexão faz parte do plano Premium, por assinatura ou durante o teste grátis de {TRIAL_DAYS} dias. Em Perfil, abra
-        Conectar bancos, escolha a instituição e autorize no ambiente da Pluggy e do seu banco. Não pedimos a sua senha do
-        banco. Cada conta pode conectar até {MAX_CONNECTED_BANKS} bancos.
-      </p>
+      {OPEN_FINANCE_ENABLED ? (
+        <>
+          <h2 className={H2}>Como conecto um banco?</h2>
+          <p>
+            A conexão faz parte do plano Premium, por assinatura ou durante o teste grátis de {TRIAL_DAYS} dias. Em Perfil, abra
+            Conectar bancos, escolha a instituição e autorize no ambiente da Pluggy e do seu banco. Não pedimos a sua senha do
+            banco. Cada conta pode conectar até {MAX_CONNECTED_BANKS} bancos.
+          </p>
+        </>
+      ) : (
+        <>
+          <h2 className={H2}>Como vejo o extrato do meu banco?</h2>
+          <p>
+            A importação de extrato faz parte do plano Premium, por assinatura ou durante o teste grátis de {TRIAL_DAYS} dias.
+            No app ou site do seu banco, exporte o extrato da conta ou a fatura do cartão em OFX (ou CSV). Depois, em Perfil,
+            abra Importar extrato e escolha o arquivo. Importar o mesmo período de novo não duplica lançamentos.
+          </p>
+          <p>
+            A conexão automática com bancos via Open Finance ainda não está disponível. Em Perfil, abra Conexão com bancos
+            para entrar na lista de espera.
+          </p>
+        </>
+      )}
 
       <h2 className={H2}>Como cancelo a assinatura?</h2>
       <p>

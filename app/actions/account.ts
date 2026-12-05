@@ -31,6 +31,7 @@ const EXPORT_TABLES: { table: string; orderBy: string[] }[] = [
   { table: 'synced_transactions', orderBy: ['id'] },
   { table: 'synced_bills', orderBy: ['id'] },
   { table: 'subscriptions', orderBy: ['user_id'] },
+  { table: 'feature_waitlist', orderBy: ['feature'] },
 ]
 const EXPORT_PAGE_SIZE = 1000
 const EXPORT_MAX_PER_HOUR = 5

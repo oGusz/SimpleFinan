@@ -33,6 +33,18 @@ const TREATMENTS = [
       'Importamos até 90 dias a cada sincronização e guardamos enquanto a conexão existir. Tudo é apagado ao desconectar o banco ou excluir a conta.',
   },
   {
+    purpose: 'Importar extratos bancários (plano Premium)',
+    data: 'Data, descrição e valor dos lançamentos do arquivo OFX ou CSV que você escolhe.',
+    basis: 'Execução de contrato',
+    retention: 'Enquanto a conta existir, ou até você apagar os extratos importados na tela Extrato.',
+  },
+  {
+    purpose: 'Lista de espera de recursos',
+    data: 'Seu pedido para ser avisado quando a conexão automática com bancos estiver disponível.',
+    basis: 'Consentimento',
+    retention: 'Até você sair da lista, o recurso ser lançado ou a conta ser excluída.',
+  },
+  {
     purpose: 'Gerenciar assinatura e teste grátis',
     data: 'Plano, situação, loja de origem e data de término do período.',
     basis: 'Execução de contrato',

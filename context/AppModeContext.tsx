@@ -16,6 +16,7 @@ import { createClient } from '@/lib/supabase/client'
 import { hasPremiumAccess } from '@/lib/plans'
 import { identifyUser } from '@/lib/analytics'
 import { safeGet, safeRemove, safeSet } from '@/lib/safe-storage'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export type AppMode = 'manual' | 'open_finance'
@@ -159,7 +160,7 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
 
       // Premium sem preferência salva vê os dados do banco. Quem tem ativos manuais continua
       // no manual, porque a troca os esconderia; a decisão fica para o aviso da conexão.
-      if (hasPremiumAccess(toAccess(next)) && !hasSavedMode(user)) {
+      if (OPEN_FINANCE_ENABLED && hasPremiumAccess(toAccess(next)) && !hasSavedMode(user)) {
         try {
           const { count, error } = await supabase
             .from('investments')
@@ -256,7 +257,7 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
 
   const setMode = useCallback(
     async (newMode: AppMode) => {
-      if (newMode === 'open_finance' && !isPremiumRef.current) return false
+      if (newMode === 'open_finance' && (!isPremiumRef.current || !OPEN_FINANCE_ENABLED)) return false
 
       const previousMode = preferredModeRef.current
       const previousCached = safeGet(STORAGE_KEY)
@@ -284,8 +285,9 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
     [supabase, applyPreferredMode]
   )
 
-  // Assinatura vencida volta para o modo manual, sem perder os dados.
-  const mode: AppMode = isPremium ? preferredMode : 'manual'
+  // Assinatura vencida volta para o modo manual, sem perder os dados. Com a conexão de bancos
+  // desligada, todo mundo fica no manual: o modo Open Finance mostraria telas sem dados.
+  const mode: AppMode = isPremium && OPEN_FINANCE_ENABLED ? preferredMode : 'manual'
 
   return (
     <AppModeContext.Provider

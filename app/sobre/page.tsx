@@ -5,9 +5,12 @@ import { Calculator, CalendarClock, Landmark, Lock, Target, Wallet } from 'lucid
 import { InvestmentDisclaimer } from '@/components/investment-disclaimer'
 import { buttonVariants } from '@/components/ui/button'
 import { MAX_CONNECTED_BANKS, TRIAL_DAYS } from '@/lib/plans'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 
 const TITLE = 'Sobre o SimpleFinan'
-const DESCRIPTION = 'Organize contas, vencimentos, metas e investimentos em um só lugar, com seus bancos conectados se quiser.'
+const DESCRIPTION = OPEN_FINANCE_ENABLED
+  ? 'Organize contas, vencimentos, metas e investimentos em um só lugar, com seus bancos conectados se quiser.'
+  : 'Organize contas, vencimentos, metas e investimentos em um só lugar, com o extrato do seu banco se quiser.'
 
 // O openGraph da página substitui o do layout por inteiro, por isso a imagem é repetida.
 export const metadata: Metadata = {
@@ -35,7 +38,9 @@ const FEATURES = [
   { icon: Target, title: 'Metas', text: 'Defina objetivos e acompanhe quanto já guardou para cada um.' },
   { icon: Wallet, title: 'Carteira de investimentos', text: 'Registre seus ativos e acompanhe o patrimônio com cotações da bolsa.' },
   { icon: Calculator, title: 'Plano de aporte', text: 'Veja onde pode chegar e divida o aporte pela regra que você definir.' },
-  { icon: Landmark, title: 'Bancos conectados (Premium)', text: `Conecte até ${MAX_CONNECTED_BANKS} bancos via Open Finance para ver saldos, extrato, faturas de cartão e investimentos.` },
+  OPEN_FINANCE_ENABLED
+    ? { icon: Landmark, title: 'Bancos conectados (Premium)', text: `Conecte até ${MAX_CONNECTED_BANKS} bancos via Open Finance para ver saldos, extrato, faturas de cartão e investimentos.` }
+    : { icon: Landmark, title: 'Extrato do banco (Premium)', text: 'Importe o extrato OFX ou CSV do seu banco e veja seus gastos separados por categoria.' },
   { icon: Lock, title: 'Privacidade', text: 'Não pedimos a senha do seu banco, não movimentamos seu dinheiro e você pode excluir a conta quando quiser.' },
 ]
 

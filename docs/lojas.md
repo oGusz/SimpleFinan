@@ -12,7 +12,7 @@ Pendências de configuração que ainda não estão feitas:
 - [ ] **Dono:** decidir o login no iPhone (seção 2).
 - [ ] Rodar `eas init` (seção 3), porque `mobile/app.json` ainda não tem `extra.eas.projectId` nem `owner`.
 - [ ] Aplicar as migrações, os modelos de e-mail e `audit_rls.sql`, como descrito no `README.md`.
-- [ ] Definir `PLUGGY_ENVIRONMENT=production` na Vercel.
+- [ ] A conexão com bancos (Pluggy) está desligada no lançamento: o Premium usa a importação de extrato por arquivo e a lista de espera mede a demanda. Deixe `NEXT_PUBLIC_OPEN_FINANCE_ENABLED` sem valor. Para religar depois, defina `NEXT_PUBLIC_OPEN_FINANCE_ENABLED=true` e `PLUGGY_ENVIRONMENT=production` na Vercel, faça um novo deploy e use os textos marcados como "com bancos conectados" abaixo.
 - [ ] Definir `PUSH_REMINDERS_ENABLED=true` na Vercel, depois de `migration_commercial.sql`.
 
 ## 2. Login no iPhone (regra 4.8 da App Store)
@@ -102,8 +102,8 @@ npx eas-cli@latest submit --profile production --platform android
 > CARTEIRA DE INVESTIMENTOS
 > Registre seus ativos, acompanhe a alocação e consulte as cotações da bolsa, com a data da última atualização. Use o plano de aporte para ver cenários e dividir o aporte pela regra que você definir.
 >
-> BANCOS CONECTADOS (PREMIUM)
-> Conecte até 5 bancos via Open Finance para ver saldos, extrato, faturas de cartão e investimentos. A autorização é feita no ambiente da Pluggy e da sua instituição: o SimpleFinan não recebe a senha do seu banco e não movimenta seu dinheiro.
+> EXTRATO DO BANCO (PREMIUM)
+> Importe o extrato da conta ou a fatura do cartão em OFX ou CSV, exportado pelo app do seu banco, e veja entradas, saídas e gastos por categoria. O SimpleFinan não pede a senha do seu banco e não movimenta seu dinheiro.
 >
 > PRIVACIDADE
 > Proteja o acesso com biometria e exclua sua conta quando quiser, direto no app. As métricas de uso ficam desligadas até você permitir.
@@ -116,6 +116,11 @@ npx eas-cli@latest submit --profile production --platform android
 >
 > Termos de Uso: https://SEU-DOMINIO/termos
 > Política de Privacidade: https://SEU-DOMINIO/privacidade
+
+Com bancos conectados (quando `NEXT_PUBLIC_OPEN_FINANCE_ENABLED=true`), troque o bloco EXTRATO DO BANCO por:
+
+> BANCOS CONECTADOS (PREMIUM)
+> Conecte até 5 bancos via Open Finance para ver saldos, extrato, faturas de cartão e investimentos. A autorização é feita no ambiente da Pluggy e da sua instituição: o SimpleFinan não recebe a senha do seu banco e não movimenta seu dinheiro.
 
 Se `MAX_CONNECTED_BANKS` (`lib/plans.ts`) mudar, atualize o número de bancos acima.
 
@@ -186,10 +191,10 @@ No formulário do Google, fornecedores que tratam dados em nome do app (Supabase
 
 ## 7. Declaração financeira do Google
 
-Em Play Console → Conteúdo do app → Recursos financeiros, declare o app como **organização de finanças pessoais e agregação de dados bancários via Open Finance**.
+Em Play Console → Conteúdo do app → Recursos financeiros, declare o app como **organização de finanças pessoais**. Com a conexão com bancos religada, acrescente **agregação de dados bancários via Open Finance**.
 
 - O app **não** oferece empréstimo, crédito, corretagem, compra de ativos, pagamento nem transferência.
-- Não movimenta dinheiro. Só lê dados de instituições com autorização da pessoa, pela Pluggy.
+- Não movimenta dinheiro. Lê apenas os extratos que a pessoa importa por arquivo e, com a conexão com bancos religada, dados de instituições com autorização dela, pela Pluggy.
 - Os cálculos são informativos e não são recomendação de investimento.
 
 Marque somente as opções que correspondam a isso. Se o formulário pedir licença, responda que o app não presta serviço financeiro regulado e **dono:** confirme essa posição, inclusive o enquadramento da Pluggy, na revisão jurídica.
@@ -208,11 +213,12 @@ Crie **duas** contas e entregue as duas nas notas de revisão:
 4. Se o revisor puder criar outra conta, mantenha `REVENUECAT_ALLOW_SANDBOX=true` durante a revisão.
 5. A compra ativa o Premium nessa conta. Antes de um novo envio, confira se a assinatura de teste expirou. Se não, exclua a linha dela em `subscriptions`.
 
-**Conta 2, Premium, com banco de teste já conectado**
+**Conta 2, Premium, com extrato já importado**
 
 1. Crie a conta e libere o Premium com o comando comentado no fim de `migration_premium.sql`.
-2. Conecte um banco de teste da Pluggy. Eles só aparecem com `PLUGGY_ENVIRONMENT=sandbox`, que os mostraria a todos os usuários em produção. Faça a conexão em uma implantação de teste da Vercel, com esse valor e o mesmo banco, e deixe produção em `production`.
-3. Confira no app se saldos, extrato, faturas e investimentos apareceram.
+2. Em Perfil → Importar extrato, importe um arquivo OFX ou CSV de exemplo, com dados fictícios, para o Extrato não aparecer vazio.
+
+Com a conexão com bancos religada, conecte também um banco de teste da Pluggy. Eles só aparecem com `PLUGGY_ENVIRONMENT=sandbox`, que os mostraria a todos os usuários em produção. Faça a conexão em uma implantação de teste da Vercel, com esse valor e o mesmo banco, deixe produção em `production` e confira no app se saldos, extrato, faturas e investimentos apareceram.
 
 As senhas ficam só no formulário das lojas, nunca neste repositório.
 
@@ -224,7 +230,7 @@ Preencha os e-mails e envie junto com as senhas:
 >
 > CONTAS DE TESTE. Use as contas abaixo. Compras de teste feitas em outra conta podem não liberar o Premium.
 > 1. Plano gratuito, para testar a compra: [e-mail] / [senha]. Vá em Perfil → Planos, compre e aguarde a confirmação, que pode levar alguns minutos. "Restaurar compras" fica na mesma tela.
-> 2. Premium com banco de teste já conectado: [e-mail] / [senha]. Veja a tela Open Finance, o Extrato e a Carteira.
+> 2. Premium com extrato já importado: [e-mail] / [senha]. Veja Perfil → Importar extrato e a Carteira. Para testar a importação, exporte um extrato OFX ou CSV de qualquer banco. A conexão automática com bancos ainda não está disponível: a tela Bancos mostra só a lista de espera.
 >
 > RECURSOS NATIVOS DO APP, além do conteúdo web:
 > - Compra e restauração pela loja (StoreKit e Google Play Billing, via RevenueCat).

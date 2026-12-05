@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { fetchAllPages } from '@/lib/finance-insights'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { OPEN_FINANCE_ENABLED, OPEN_FINANCE_OFF_MESSAGE } from '@/lib/features'
 import { MAX_CONNECTED_BANKS } from '@/lib/plans'
 import { BILLS_PARTIAL, ERROR_MESSAGES, IMPORT_FAILED, itemStatusFields } from '@/lib/pluggy/errors'
 import { consumeRateLimit, rateLimitKey } from '@/lib/rate-limit'
@@ -63,6 +64,7 @@ export async function getPluggyConnectToken(itemId?: string) {
   try {
     const { supabase, user } = await getCurrentUser()
     if (!user) return { error: NOT_AUTHENTICATED }
+    if (!OPEN_FINANCE_ENABLED) return { error: OPEN_FINANCE_OFF_MESSAGE }
     if (!(await userHasPremium(user.id))) return { error: PREMIUM_REQUIRED }
     if (!(await consumeRateLimit(rateLimitKey('pluggy-connect', user.id), 20, 3600))) {
       return { error: TOO_MANY_ATTEMPTS }
@@ -114,6 +116,7 @@ export async function savePluggyBank(itemId: string): Promise<BankActionResult> 
   try {
     const { user } = await getCurrentUser()
     if (!user) return { error: NOT_AUTHENTICATED }
+    if (!OPEN_FINANCE_ENABLED) return { error: OPEN_FINANCE_OFF_MESSAGE }
     if (!(await userHasPremium(user.id))) return { error: PREMIUM_REQUIRED }
 
     // O itemId vem do navegador: só aceita itens criados com o token deste usuário.

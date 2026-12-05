@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { BackButton } from '@/components/back-button'
 import { LEGAL, legalValue } from '@/lib/legal'
 import { TRIAL_DAYS } from '@/lib/plans'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 
 export const metadata: Metadata = {
   title: 'Termos de Uso — SimpleFinan',
@@ -41,8 +42,11 @@ export default function TermosPage() {
 
       <h2 className={H2}>Planos</h2>
       <p>
-        O plano Gratuito funciona com dados inseridos por você. O plano Premium é uma assinatura que adiciona a conexão com
-        instituições financeiras via Open Finance. Os preços são exibidos antes da compra.
+        O plano Gratuito funciona com dados inseridos por você. O plano Premium é uma assinatura que adiciona{' '}
+        {OPEN_FINANCE_ENABLED
+          ? 'a conexão com instituições financeiras via Open Finance'
+          : 'a importação de extratos bancários por arquivo, entre outros recursos'}
+        . Os preços são exibidos antes da compra.
       </p>
       <p>
         A cobrança, a renovação automática, o cancelamento e os reembolsos são feitos pela loja em que a assinatura foi

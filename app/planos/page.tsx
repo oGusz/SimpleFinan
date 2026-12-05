@@ -12,6 +12,7 @@ import { track } from '@/lib/analytics'
 import { formatDate } from '@/lib/format'
 import { isNativeApp, onNativeEvent, postToNative, type NativePackage } from '@/lib/native-bridge'
 import { MAX_CONNECTED_BANKS, TRIAL_DAYS } from '@/lib/plans'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 import { safeSessionGet, safeSessionSet } from '@/lib/safe-storage'
 import { createClient } from '@/lib/supabase/client'
 
@@ -30,12 +31,19 @@ const FREE_FEATURES = [
   'Conquistas, níveis e desafio do mês',
 ]
 
+// Com a conexão de bancos desligada, o Premium não promete nada que dependa da Pluggy.
+const BANK_FEATURES = OPEN_FINANCE_ENABLED
+  ? [
+      `Conexão com até ${MAX_CONNECTED_BANKS} bancos via Open Finance`,
+      'Extrato importado e gastos por categoria',
+      'Importação automática de investimentos',
+      'Saldos das contas em um só lugar',
+    ]
+  : ['Importação do extrato do banco (OFX ou CSV) com gastos por categoria']
+
 const PREMIUM_FEATURES = [
   'Tudo do plano Gratuito',
-  `Conexão com até ${MAX_CONNECTED_BANKS} bancos via Open Finance`,
-  'Extrato importado e gastos por categoria',
-  'Importação automática de investimentos',
-  'Saldos das contas em um só lugar',
+  ...BANK_FEATURES,
   'Radar de proventos: renda mês a mês, yield sobre o preço pago e meta de renda passiva',
   'Comunicados na Carteira: todos os fatos relevantes e avisos das suas empresas, com aviso em cada ativo, e os do mercado',
   'Rentabilidade real da carteira contra CDI e Ibovespa, descontando seus aportes',
@@ -456,7 +464,7 @@ export default function PlanosPage() {
     }
 
     if (confirmed) {
-      return <Link href="/open-finance" className={PRIMARY_BUTTON}>Gerenciar bancos conectados</Link>
+      return <Link href={OPEN_FINANCE_ENABLED ? '/open-finance' : '/extrato'} className={PRIMARY_BUTTON}>{OPEN_FINANCE_ENABLED ? 'Gerenciar bancos conectados' : 'Importar extrato'}</Link>
     }
 
     // Sem saber o plano, oferecer compra ou teste poderia cobrar quem já assina.
@@ -482,7 +490,7 @@ export default function PlanosPage() {
     )
     const banksLink = onTrial && (
       <>
-        <Link href="/open-finance" className={PRIMARY_BUTTON}>Gerenciar bancos conectados</Link>
+        <Link href={OPEN_FINANCE_ENABLED ? '/open-finance' : '/extrato'} className={PRIMARY_BUTTON}>{OPEN_FINANCE_ENABLED ? 'Gerenciar bancos conectados' : 'Importar extrato'}</Link>
         <button
           type="button"
           onClick={() => {
@@ -570,7 +578,7 @@ export default function PlanosPage() {
           </div>
           <div>
             <h2 className="text-sm font-bold text-white">Premium</h2>
-            <p className="text-xs text-slate-400">Seus bancos atualizando o app por você</p>
+            <p className="text-xs text-slate-400">{OPEN_FINANCE_ENABLED ? 'Seus bancos atualizando o app por você' : 'Seus gastos, proventos e carteira a fundo'}</p>
           </div>
         </div>
 
@@ -626,7 +634,7 @@ export default function PlanosPage() {
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         title="Cancelar o teste grátis?"
-        description="O Premium termina agora e você volta ao plano Gratuito. Seus dados continuam guardados, os bancos conectados param de atualizar e o teste não pode ser usado de novo nesta conta."
+        description={`O Premium termina agora e você volta ao plano Gratuito. Seus dados continuam guardados${OPEN_FINANCE_ENABLED ? ', os bancos conectados param de atualizar' : ''} e o teste não pode ser usado de novo nesta conta.`}
         confirmLabel="Cancelar teste"
         cancelLabel="Manter teste"
         destructive

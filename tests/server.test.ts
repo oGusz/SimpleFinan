@@ -27,7 +27,10 @@ const gamificationJobs = vi.hoisted(() => ({
   runGamificationJobs: vi.fn(async () => ({ users: 0, pending: 0, pushes: 0 })),
 }))
 
+const features = vi.hoisted(() => ({ OPEN_FINANCE_ENABLED: true, OPEN_FINANCE_OFF_MESSAGE: 'conexão desligada' }))
+
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => admin }))
+vi.mock('@/lib/features', () => features)
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: serverAuth, from: (table: string) => admin.from(table) }),
 }))
@@ -62,6 +65,7 @@ import {
   updateBill,
 } from '@/app/actions/finance'
 import { createBill } from '@/app/actions/bills'
+import { deleteImportedStatements, getImportedStatus, importStatement } from '@/app/actions/statement'
 import {
   disconnectBank,
   getConnectedBanks,
@@ -93,6 +97,7 @@ function createDb(seed: Record<string, Row[]> = {}, failures: Record<string, Fai
     let columns = ''
     let payload: any
     let conflict: string[] = []
+    let ignoreDuplicates = false
     let single = false
     let head = false
     let window: [number, number] | null = null
@@ -110,14 +115,23 @@ function createDb(seed: Record<string, Row[]> = {}, failures: Record<string, Fai
         return { data: rows, error: null }
       }
       if (op === 'upsert') {
+        const written: Row[] = []
         for (const row of [payload].flat() as Row[]) {
           const existing = conflict.length
             ? tables[table].find((item) => conflict.every((column) => item[column] === row[column]))
             : undefined
-          if (existing) Object.assign(existing, row)
-          else tables[table].push({ id: `id-${nextId++}`, ...row })
+          if (existing) {
+            // Como no PostgREST, linhas ignoradas não voltam no select.
+            if (ignoreDuplicates) continue
+            Object.assign(existing, row)
+            written.push(existing)
+          } else {
+            const created = { id: `id-${nextId++}`, ...row }
+            tables[table].push(created)
+            written.push(created)
+          }
         }
-        return { data: null, error: null }
+        return { data: columns ? written : null, error: null }
       }
       if (op === 'update') {
         const updated = matches()
@@ -148,10 +162,11 @@ function createDb(seed: Record<string, Row[]> = {}, failures: Record<string, Fai
         payload = rows
         return query
       },
-      upsert(rows: unknown, options?: { onConflict?: string }) {
+      upsert(rows: unknown, options?: { onConflict?: string; ignoreDuplicates?: boolean }) {
         op = 'upsert'
         payload = rows
         conflict = options?.onConflict?.split(',') ?? []
+        ignoreDuplicates = Boolean(options?.ignoreDuplicates)
         return query
       },
       update(values: unknown) {
@@ -182,6 +197,11 @@ function createDb(seed: Record<string, Row[]> = {}, failures: Record<string, Fai
       },
       lt(column: string, value: string) {
         filters.push((row) => row[column] < value)
+        return query
+      },
+      like(column: string, pattern: string) {
+        const regex = new RegExp(`^${pattern.split('%').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`)
+        filters.push((row) => typeof row[column] === 'string' && regex.test(row[column] as string))
         return query
       },
       in(column: string, values: unknown[]) {
@@ -1658,5 +1678,61 @@ describe('ações do banco conectado', () => {
     stubPluggy({})
 
     expect(await disconnectBank(ITEM)).toEqual({ error: 'Falha ao desconectar banco.' })
+  })
+})
+
+describe('conexão de bancos desligada e importação de extrato', () => {
+  const SUBSCRIPTION = { user_id: USER, ...PREMIUM }
+  const OFX = '<OFX><STMTTRN><DTPOSTED>20261103<TRNAMT>-45.90<FITID>a1<MEMO>IFOOD</STMTTRN><STMTTRN><DTPOSTED>20261105<TRNAMT>100.00<FITID>a2<MEMO>Pix recebido</STMTTRN></OFX>'
+
+  beforeEach(() => {
+    login()
+    admin.rpc.mockResolvedValue({ data: true, error: null })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    features.OPEN_FINANCE_ENABLED = true
+  })
+
+  it('com a chave desligada, não gera token nem salva banco novo', async () => {
+    features.OPEN_FINANCE_ENABLED = false
+    createDb({ connected_banks: [], subscriptions: [SUBSCRIPTION] })
+    expect(await getPluggyConnectToken()).toEqual({ error: 'conexão desligada' })
+    expect(await savePluggyBank('item-x')).toEqual({ error: 'conexão desligada' })
+  })
+
+  it('importa, não duplica ao repetir e desfaz só aquela importação', async () => {
+    const db = createDb({ subscriptions: [SUBSCRIPTION], synced_transactions: [] })
+
+    const first = await importStatement(OFX)
+    expect(first).toMatchObject({ success: true, imported: 2, duplicates: 0, income: 100, expense: 45.9, firstDate: '2026-11-03', lastDate: '2026-11-05' })
+    expect(db.tables.synced_transactions).toHaveLength(2)
+    expect(db.tables.synced_transactions[0]).toMatchObject({ user_id: USER, type: 'DEBIT', amount: 45.9, category: 'Delivery' })
+
+    const again = await importStatement(OFX)
+    expect(again).toMatchObject({ success: true, imported: 0, duplicates: 2 })
+    expect(await getImportedStatus()).toEqual({ count: 2 })
+
+    if (!first.success) throw new Error('importação falhou')
+    expect(await deleteImportedStatements(first.batchId)).toEqual({ success: true })
+    expect(db.tables.synced_transactions).toHaveLength(0)
+  })
+
+  it('apagar tudo não toca nas transações dos bancos conectados', async () => {
+    const pluggyRow = { id: 'p1', user_id: USER, item_id: 'item-1', pluggy_transaction_id: 'tx-1' }
+    const db = createDb({ subscriptions: [SUBSCRIPTION], synced_transactions: [pluggyRow] })
+    await importStatement(OFX)
+    expect(await deleteImportedStatements()).toEqual({ success: true })
+    expect(db.tables.synced_transactions).toEqual([pluggyRow])
+  })
+
+  it('pede Premium, recusa lote inválido e explica arquivo ilegível', async () => {
+    createDb({ subscriptions: [], synced_transactions: [] })
+    expect(await importStatement(OFX)).toEqual({ error: 'A importação de extrato faz parte do plano Premium.' })
+    expect(await deleteImportedStatements('../tudo')).toEqual({ error: 'Importação inválida.' })
+
+    createDb({ subscriptions: [SUBSCRIPTION], synced_transactions: [] })
+    expect(await importStatement('nome,idade\nana,30')).toEqual({ error: expect.stringContaining('colunas de data e valor') })
   })
 })

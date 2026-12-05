@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/toast'
 import { useAppMode, type SubscriptionInfo } from '@/context/AppModeContext'
 import { formatDate, plural } from '@/lib/format'
 import { LEGAL } from '@/lib/legal'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 import { isNativeApp } from '@/lib/native-bridge'
 import { resizeImage } from '@/lib/resize-image'
 import { createClient } from '@/lib/supabase/client'
@@ -73,7 +74,7 @@ function describePlan(subscription: SubscriptionInfo | null, isPremium: boolean)
     // Sem acesso, a pessoa está no Gratuito: o fim do Premium é só um detalhe, não o plano dela.
     return {
       title: 'Plano Gratuito',
-      detail: `${subscription.provider === 'trial' ? 'Seu teste grátis terminou' : 'Sua assinatura terminou'}${endedAt}. Os bancos conectados ficam pausados e seus dados continuam guardados.`,
+      detail: `${subscription.provider === 'trial' ? 'Seu teste grátis terminou' : 'Sua assinatura terminou'}${endedAt}. ${OPEN_FINANCE_ENABLED ? 'Os bancos conectados ficam pausados e s' : 'S'}eus dados continuam guardados.`,
     }
   }
 
@@ -424,10 +425,23 @@ export default function PerfilPage() {
 
                 {isPremium ? (
                   <>
-                    <Link href="/open-finance" className={ROW_LINK}>
-                      <span>Conectar bancos</span>
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
+                    {OPEN_FINANCE_ENABLED ? (
+                      <Link href="/open-finance" className={ROW_LINK}>
+                        <span>Conectar bancos</span>
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <>
+                        <Link href="/extrato" className={ROW_LINK}>
+                          <span>Importar extrato</span>
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        <Link href="/open-finance" className={ROW_LINK}>
+                          <span>Conexão com bancos (em breve)</span>
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </>
+                    )}
 
                     {subscription?.provider === 'trial' && (
                       <Link href="/planos" className={ROW_LINK}>
@@ -443,6 +457,7 @@ export default function PerfilPage() {
                       </a>
                     )}
 
+                    {OPEN_FINANCE_ENABLED && (
                     <button
                       type="button"
                       role="switch"
@@ -465,6 +480,7 @@ export default function PerfilPage() {
                         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${usingBanks ? 'left-[18px]' : 'left-0.5'}`} />
                       </span>
                     </button>
+                    )}
                   </>
                 ) : (
                   <Link href="/planos" className={ROW_LINK}>

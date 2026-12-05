@@ -16,7 +16,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { mutate } from 'swr'
+import useSWR, { mutate } from 'swr'
 
 import {
   disconnectBank,
@@ -26,12 +26,14 @@ import {
   requestBankRefresh,
 } from '@/app/actions/pluggy'
 import { BackButton } from '@/components/back-button'
+import { BankWaitlist } from '@/components/bank-waitlist'
 import { OpenFinanceButton } from '@/components/open-finance-button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ConfirmDialog } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import { useAppMode } from '@/context/AppModeContext'
 import { usePortfolio } from '@/context/PortfolioContext'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 import { formatBRL, formatDateTime } from '@/lib/format'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -134,7 +136,7 @@ function StatusBadge({ status, paused, timedOut }: { status: string | null; paus
 }
 
 // ─── Componente Principal ─────────────────────────────────────────────────────
-export default function OpenFinancePage() {
+function OpenFinanceManager() {
   const { isPremium, loading: planLoading } = useAppMode()
   const { reloadAssets } = usePortfolio()
   const { toast } = useToast()
@@ -601,4 +603,48 @@ export default function OpenFinancePage() {
       />
     </main>
   )
+}
+
+/**
+ * Com a conexão automática desligada, a tela vira a lista de espera. Quem conectou bancos antes
+ * ainda consegue abrir a gestão para desconectá-los.
+ */
+function OpenFinanceComingSoon() {
+  const { isPremium } = useAppMode()
+  const [managing, setManaging] = useState(false)
+  const { data } = useSWR(['connected-banks'], () => getConnectedBanks())
+  const bankCount = data?.banks?.length ?? 0
+
+  if (managing) return <OpenFinanceManager />
+
+  return (
+    <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
+      <header className="flex items-center justify-between">
+        <BackButton fallbackHref="/perfil" />
+        <h1 className="text-base font-bold tracking-tight text-white">Bancos</h1>
+        <div className="w-11" />
+      </header>
+
+      <BankWaitlist canImport={isPremium} />
+
+      {bankCount > 0 && (
+        <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+          <p className="text-xs text-slate-400">
+            {bankCount === 1 ? 'Você tem 1 banco conectado de antes.' : `Você tem ${bankCount} bancos conectados de antes.`}
+          </p>
+          <button
+            type="button"
+            onClick={() => setManaging(true)}
+            className="min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+          >
+            Gerenciar
+          </button>
+        </section>
+      )}
+    </main>
+  )
+}
+
+export default function OpenFinancePage() {
+  return OPEN_FINANCE_ENABLED ? <OpenFinanceManager /> : <OpenFinanceComingSoon />
 }
