@@ -9,8 +9,10 @@ import { getConnectedBanks, getTransactions } from '@/app/actions/pluggy'
 import { BackButton } from '@/components/back-button'
 import { MonthSelector } from '@/components/month-selector'
 import { SkeletonCards } from '@/components/page-skeleton'
+import { StatementImport } from '@/components/statement-import'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useAppMode, type SubscriptionInfo } from '@/context/AppModeContext'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 import { summarizeTransactions } from '@/lib/finance-insights'
 import { formatBRL, formatDate } from '@/lib/format'
 
@@ -35,6 +37,11 @@ interface BankInfo {
 function emptyMonthContent(year: number, month: number, today: Date, banks: BankInfo[] | null) {
   if (monthIndex(year, month) > monthIndex(today.getFullYear(), today.getMonth() + 1)) {
     return { title: 'Este mês ainda não começou', description: 'As transações aparecem aqui conforme acontecem.' }
+  }
+
+  // Sem conexão automática, o extrato só tem o que veio de arquivos.
+  if (!OPEN_FINANCE_ENABLED) {
+    return { title: 'Nenhuma transação neste mês', description: 'Importe o extrato do seu banco que inclua este mês.' }
   }
 
   const toBanks = { actionLabel: 'Ver meus bancos', href: '/open-finance' }
@@ -80,7 +87,7 @@ export default function ExtratoPage() {
     { keepPreviousData: true },
   )
   const { data: banksData, isLoading: banksLoading } = useSWR(
-    isPremium ? ['connected-banks'] : null,
+    isPremium && OPEN_FINANCE_ENABLED ? ['connected-banks'] : null,
     () => getConnectedBanks(),
   )
 
@@ -191,7 +198,7 @@ export default function ExtratoPage() {
   return (
     <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
       <header className="flex items-center justify-between">
-        <BackButton fallbackHref="/open-finance" />
+        <BackButton fallbackHref={OPEN_FINANCE_ENABLED ? '/open-finance' : '/perfil'} />
         <h1 className="text-base font-bold text-white tracking-tight">Extrato e gastos</h1>
         <div className="w-11" />
       </header>
@@ -216,8 +223,12 @@ export default function ExtratoPage() {
           <h2 className="text-sm font-bold text-white">{endedMessage ?? 'Veja para onde vai seu dinheiro'}</h2>
           <p className="text-xs text-slate-400">
             {endedMessage
-              ? 'Com o Premium ativo, você volta a ver o extrato e seus bancos voltam a atualizar.'
-              : 'No Premium, o extrato dos seus bancos chega sozinho e os gastos já vêm separados por categoria.'}
+              ? OPEN_FINANCE_ENABLED
+                ? 'Com o Premium ativo, você volta a ver o extrato e seus bancos voltam a atualizar.'
+                : 'Com o Premium ativo, você volta a ver e a importar o extrato.'
+              : OPEN_FINANCE_ENABLED
+                ? 'No Premium, o extrato dos seus bancos chega sozinho e os gastos já vêm separados por categoria.'
+                : 'No Premium, você importa o extrato do seu banco e vê os gastos separados por categoria.'}
           </p>
           <Link
             href="/planos"
@@ -228,6 +239,7 @@ export default function ExtratoPage() {
         </section>
       ) : (
         <>
+          <StatementImport onChange={() => mutate()} />
           <div className="flex items-center justify-center">
             <MonthSelector currentDate={currentDate} onChangeDate={setCurrentDate} maxDate={today} />
           </div>

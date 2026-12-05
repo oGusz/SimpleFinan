@@ -6,6 +6,7 @@ import { Check, ChevronRight, X } from 'lucide-react'
 import { useQuickAdd, type QuickAddKind } from '@/components/quick-add-provider'
 import { track } from '@/lib/analytics'
 import { safeGet, safeSet } from '@/lib/safe-storage'
+import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 
 const DISMISSED_KEY = '@simplefinan:onboarding-dismissed'
 const PREMIUM_DISMISSED_KEY = '@simplefinan:onboarding-premium-dismissed'
@@ -159,7 +160,7 @@ export function OnboardingChecklist({
         <section className="flex items-center gap-2 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-white">Conheça o Premium</h2>
-            <p className="text-xs text-slate-400">Importe extrato e saldos dos seus bancos.</p>
+            <p className="text-xs text-slate-400">{OPEN_FINANCE_ENABLED ? 'Importe extrato e saldos dos seus bancos.' : 'Importe o extrato do banco e acompanhe proventos e rentabilidade.'}</p>
             <Link href="/planos" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-400">
               Ver planos
               <ChevronRight className="size-4" aria-hidden="true" />
