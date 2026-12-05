@@ -362,7 +362,11 @@ export function UpcomingPayments({
                           isPaid ? 'bg-slate-800/40 text-slate-500' : 'bg-slate-800/80 text-slate-200'
                         }`}
                       >
-                        <BillIcon bill={bill} className="size-4.5" />
+                        <BillIcon
+                          bill={bill}
+                          className="size-4.5"
+                          logoClassName={`size-9 rounded-xl ${isPaid ? 'opacity-50 grayscale' : ''}`}
+                        />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

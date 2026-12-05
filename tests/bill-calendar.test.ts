@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { billDayStatus, buildMonthGrid, summarizeByDay } from '@/lib/bill-calendar'
 import { billIconKey } from '@/lib/bill-icons'
+import { BRAND_DOMAINS, billBrandDomain } from '@/lib/bill-brands'
 
 describe('buildMonthGrid', () => {
   it('começa no domingo e completa a última semana', () => {
@@ -54,8 +55,8 @@ describe('summarizeByDay', () => {
       ],
       '2026-12-10',
     )
-    expect(days.get('2026-12-05')).toEqual({ count: 2, status: 'overdue', icon: 'car' })
-    expect(days.get('2026-12-15')).toEqual({ count: 1, status: 'paid', icon: 'water' })
+    expect(days.get('2026-12-05')).toEqual({ count: 2, status: 'overdue', icon: 'car', brand: null })
+    expect(days.get('2026-12-15')).toEqual({ count: 1, status: 'paid', icon: 'water', brand: null })
     expect(days.size).toBe(2)
   })
 })
@@ -91,5 +92,32 @@ describe('billIconKey', () => {
     expect(key('Dona Maria', 'Moradia')).toBe('home')
     expect(key('Dona Maria', 'Outros')).toBe('other')
     expect(billIconKey({})).toBe('other')
+  })
+})
+
+describe('billBrandDomain', () => {
+  it('acha a empresa pelo nome da conta', () => {
+    expect(billBrandDomain('iFood')).toBe('ifood.com.br')
+    expect(billBrandDomain('Netflix Premium')).toBe('netflix.com')
+    expect(billBrandDomain('Corrida Uber')).toBe('uber.com')
+    expect(billBrandDomain('Airbnb viagem')).toBe('airbnb.com')
+    expect(billBrandDomain('Disney+')).toBe('disneyplus.com')
+    expect(billBrandDomain('Fatura Nubank')).toBe('nubank.com.br')
+    expect(billBrandDomain('Conta Sabesp')).toBe('sabesp.com.br')
+  })
+
+  it('prefere o nome mais completo e só aceita palavra inteira', () => {
+    expect(billBrandDomain('Mercado Pago')).toBe('mercadopago.com.br')
+    expect(billBrandDomain('Amazon Prime')).toBe('primevideo.com')
+    expect(billBrandDomain('Amazon')).toBe('amazon.com.br')
+    expect(billBrandDomain('Nuvem')).toBeNull()
+    expect(billBrandDomain('Internet')).toBeNull()
+    expect(billBrandDomain('Parcela do Gol')).toBeNull()
+    expect(billBrandDomain('Aluguel')).toBeNull()
+  })
+
+  it('a rota de logos só aceita domínios da lista', () => {
+    expect(BRAND_DOMAINS.has('ifood.com.br')).toBe(true)
+    expect(BRAND_DOMAINS.has('example.com')).toBe(false)
   })
 })

@@ -1,3 +1,4 @@
+import { billBrandDomain } from '@/lib/bill-brands'
 import { billIconKey, type BillIconKey } from '@/lib/bill-icons'
 import { isOverdueCapable, isSettledBill } from '@/lib/finance-insights'
 
@@ -51,6 +52,8 @@ export interface CalendarDay {
   status: DayStatus
   /** Ícone da conta que dá a cor ao dia. */
   icon: BillIconKey
+  /** Domínio da empresa dessa conta, para mostrar o logo; null quando não é empresa conhecida. */
+  brand: string | null
 }
 
 /** Agrupa as contas por dia de vencimento, com a contagem, a cor e o ícone de cada dia. */
@@ -62,12 +65,13 @@ export function summarizeByDay(bills: CalendarBill[], today: string): Map<string
     const status = billDayStatus(bill, today)
     const current = days.get(dueDay)
     if (!current) {
-      days.set(dueDay, { count: 1, status, icon: billIconKey(bill) })
+      days.set(dueDay, { count: 1, status, icon: billIconKey(bill), brand: billBrandDomain(bill.title) })
     } else {
       current.count += 1
       if (STATUS_WEIGHT[status] > STATUS_WEIGHT[current.status]) {
         current.status = status
         current.icon = billIconKey(bill)
+        current.brand = billBrandDomain(bill.title)
       }
     }
   }
