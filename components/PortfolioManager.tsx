@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { CheckSquare, Landmark, Loader2, Minus, Pencil, Plus, SlidersHorizontal, Square, Trash2, TrendingUp, X } from 'lucide-react'
+import { BellDot, CheckSquare, Landmark, Loader2, Minus, Pencil, Plus, SlidersHorizontal, Square, Trash2, TrendingUp, X } from 'lucide-react'
 import { AddInvestmentModal } from '@/components/AddInvestmentModal'
 import { SkeletonList } from '@/components/page-skeleton'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { formatBRL, formatDate, formatDateTime, formatPercent, plural } from '@/
 import { parseDecimalInput } from '@/lib/parse-number'
 import { assetReturn } from '@/lib/portfolio-metrics'
 import { isExchangeTicker, isManualValueTicker } from '@/lib/tickers'
+import { focusCompanyNews, useUnseenNews } from '@/lib/use-company-news'
 import { cn } from '@/lib/utils'
 
 export type { Asset } from '@/context/PortfolioContext'
@@ -280,6 +281,22 @@ function ManualValueRow({
   )
 }
 
+/** Selo de fato relevante ou aviso de provento ainda não visto; leva aos comunicados da empresa. */
+function AssetNewsBadge({ ticker, count }: { ticker: string; count: number }) {
+  if (count <= 0) return null
+  return (
+    <button
+      type="button"
+      onClick={() => focusCompanyNews(ticker)}
+      className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-sm font-semibold text-amber-200 hover:bg-amber-500/15"
+    >
+      <BellDot className="size-4" aria-hidden="true" />
+      {count === 1 ? 'Novo comunicado' : `${count} novos comunicados`}
+      <span className="sr-only"> de {ticker}</span>
+    </button>
+  )
+}
+
 function ExchangeRow({
   asset,
   isSelected,
@@ -288,8 +305,10 @@ function ExchangeRow({
   onDelta,
   onCommitQuantity,
   onSaveAvgPrice,
+  newsCount = 0,
 }: {
   asset: Asset
+  newsCount?: number
   isSelected: boolean
   onToggleSelect: () => void
   onRemove: () => void
@@ -308,6 +327,8 @@ function ExchangeRow({
         onToggleSelect={onToggleSelect}
         onRemove={onRemove}
       />
+
+      <AssetNewsBadge ticker={ticker} count={newsCount} />
 
       <div className="pt-1">
         <DataRow label="Preço médio">
@@ -354,7 +375,7 @@ function ExchangeRow({
   )
 }
 
-function ReadOnlyRow({ asset }: { asset: Asset }) {
+function ReadOnlyRow({ asset, newsCount = 0 }: { asset: Asset; newsCount?: number }) {
   const hasShares = isExchangeTicker(asset.ticker)
   const details = [asset.category, hasShares ? plural(asset.quantity, 'cota', 'cotas') : null].filter(Boolean).join(' · ')
   return (
@@ -373,6 +394,7 @@ function ReadOnlyRow({ asset }: { asset: Asset }) {
         </div>
       )}
       {asset.updatedAt && <p className="mt-1 text-xs text-slate-400">Atualizado em {formatDateTime(asset.updatedAt)}</p>}
+      <AssetNewsBadge ticker={asset.ticker} count={newsCount} />
     </li>
   )
 }
@@ -421,6 +443,7 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
     removeAsset,
     restoreAssets,
   } = usePortfolio()
+  const { byTicker: newsByTicker } = useUnseenNews()
   const { toast } = useToast()
 
   const [addOpen, setAddOpen] = useState(false)
@@ -647,7 +670,7 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
         {assets.length > 0 && (
           <ul className="flex flex-col gap-2">
             {assets.map((asset) => (
-              <ReadOnlyRow key={asset.ticker} asset={asset} />
+              <ReadOnlyRow key={asset.ticker} asset={asset} newsCount={newsByTicker.get(asset.ticker.toUpperCase())} />
             ))}
           </ul>
         )}
@@ -807,6 +830,7 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
                 <ExchangeRow
                   key={asset.ticker}
                   {...shared}
+                  newsCount={newsByTicker.get(asset.ticker.toUpperCase())}
                   onDelta={(delta) => handleDelta(asset, delta)}
                   onCommitQuantity={(value) => handleCommitQuantity(asset, value)}
                   onSaveAvgPrice={(value) => void handleSaveAvgPrice(asset, value)}

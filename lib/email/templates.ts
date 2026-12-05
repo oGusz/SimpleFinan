@@ -92,5 +92,5 @@ export function announcementsEmail(items: { tickers: string[]; category: string;
     )
     .join('')
   const subject = items.length === 1 ? `Novo comunicado de ${items[0].tickers[0]}` : `${items.length} novos comunicados das suas empresas`
-  return { subject, html: layout(subject, `<ul style="padding-left:18px">${list}</ul>`, `${appUrl}/noticias`) }
+  return { subject, html: layout(subject, `<ul style="padding-left:18px">${list}</ul>`, `${appUrl}/carteira#comunicados`) }
 }
