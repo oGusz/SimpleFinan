@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { iconForKey } from '@/components/bills/BillIcon'
+import { BrandLogo, iconForKey } from '@/components/bills/BillIcon'
 import { buildMonthGrid, summarizeByDay, type CalendarBill, type DayStatus } from '@/lib/bill-calendar'
 import { plural } from '@/lib/format'
 
@@ -21,6 +21,14 @@ const ICON_CLASS: Record<DayStatus, string> = {
   attention: 'text-amber-400',
   upcoming: 'text-slate-300',
   paid: 'text-emerald-400',
+}
+
+// No logo, a situação do dia vira um anel em volta da imagem.
+const RING_CLASS: Record<DayStatus, string> = {
+  overdue: 'ring-rose-400',
+  attention: 'ring-amber-400',
+  upcoming: 'ring-slate-500',
+  paid: 'ring-emerald-400',
 }
 
 const DOT_CLASS: Record<DayStatus, string> = {
@@ -109,10 +117,23 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                     <span className={`leading-none ${summary ? 'text-[11px]' : ''}`}>{dayNumber}</span>
                     {summary && Icon && (
                       <span className="flex h-4 items-center gap-0.5" aria-hidden="true">
-                        <Icon
-                          className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
-                          strokeWidth={2.25}
-                        />
+                        {summary.brand ? (
+                          <BrandLogo
+                            domain={summary.brand}
+                            className={`size-4 rounded-full ring-2 ${isSelected ? 'ring-slate-950' : RING_CLASS[summary.status]}`}
+                            fallback={
+                              <Icon
+                                className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
+                                strokeWidth={2.25}
+                              />
+                            }
+                          />
+                        ) : (
+                          <Icon
+                            className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
+                            strokeWidth={2.25}
+                          />
+                        )}
                         {summary.count > 1 && (
                           <span
                             className={`text-[9px] leading-none font-bold ${isSelected ? 'text-slate-950' : 'text-slate-300'}`}

@@ -1,3 +1,6 @@
+'use client'
+
+import { useState, type ReactNode } from 'react'
 import {
   Baby,
   Car,
@@ -25,6 +28,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import { billBrandDomain, brandLogoUrl } from '@/lib/bill-brands'
 import { billIconKey, type BillIconKey } from '@/lib/bill-icons'
 
 const ICONS: Record<BillIconKey, LucideIcon> = {
@@ -56,12 +60,49 @@ const ICONS: Record<BillIconKey, LucideIcon> = {
 
 export const iconForKey = (key: BillIconKey) => ICONS[key]
 
-interface BillIconProps {
-  bill: { title?: string | null; category?: string | null }
+// Logos que falharam nesta sessão: as outras contas da mesma empresa vão direto para o ícone.
+const failedLogos = new Set<string>()
+
+interface BrandLogoProps {
+  domain: string
+  /** Classes da imagem (tamanho, borda, cor do anel). */
   className?: string
+  fallback: ReactNode
 }
 
-export function BillIcon({ bill, className }: BillIconProps) {
+export function BrandLogo({ domain, className, fallback }: BrandLogoProps) {
+  const [failed, setFailed] = useState(() => failedLogos.has(domain))
+  if (failed) return <>{fallback}</>
+  return (
+    <img
+      src={brandLogoUrl(domain)}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onError={() => {
+        failedLogos.add(domain)
+        setFailed(true)
+      }}
+      className={`shrink-0 bg-white object-contain ${className ?? ''}`}
+    />
+  )
+}
+
+interface BillIconProps {
+  bill: { title?: string | null; category?: string | null }
+  /** Classes do ícone genérico. */
+  className?: string
+  /** Classes do logo, quando a conta é de uma empresa conhecida. */
+  logoClassName?: string
+}
+
+/** Logo da empresa quando o nome a cita; senão, o ícone do tipo de conta. */
+export function BillIcon({ bill, className, logoClassName }: BillIconProps) {
   const Icon = ICONS[billIconKey(bill)]
-  return <Icon className={className} aria-hidden="true" />
+  const icon = <Icon className={className} aria-hidden="true" />
+  const domain = billBrandDomain(bill.title)
+  if (!domain) return icon
+  return <BrandLogo domain={domain} className={logoClassName ?? className} fallback={icon} />
 }
