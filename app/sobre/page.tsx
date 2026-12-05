@@ -109,6 +109,12 @@ export default function SobrePage() {
         <Link href="/termos" className={FOOTER_LINK}>Termos de Uso</Link>
         <Link href="/privacidade" className={FOOTER_LINK}>Privacidade</Link>
         <Link href="/excluir-conta" className={FOOTER_LINK}>Excluir conta</Link>
+        {/* O plano grátis do logo.dev pede este link numa página pública do app. */}
+        {process.env.LOGO_DEV_TOKEN && (
+          <a href="https://logo.dev" target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+            Logos por Logo.dev
+          </a>
+        )}
       </nav>
     </main>
   )
