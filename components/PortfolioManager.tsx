@@ -10,6 +10,7 @@ import { fieldControlClass } from '@/components/ui/field'
 import { ConfirmDialog } from '@/components/ui/modal'
 import { MoneyInput } from '@/components/ui/money-input'
 import { useToast } from '@/components/ui/toast'
+import { Term } from '@/components/ui/term'
 import { usePortfolio, type Asset } from '@/context/PortfolioContext'
 import { formatBRL, formatDate, formatDateTime, formatPercent, plural } from '@/lib/format'
 import { parseDecimalInput } from '@/lib/parse-number'
@@ -166,7 +167,7 @@ function MoneyEditor({
   )
 }
 
-function DataRow({ label, children }: { label: string; children: React.ReactNode }) {
+function DataRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
       <span className="text-slate-400">{label}</span>
@@ -331,7 +332,7 @@ function ExchangeRow({
       <AssetNewsBadge ticker={ticker} count={newsCount} />
 
       <div className="pt-1">
-        <DataRow label="Preço médio">
+        <DataRow label={<Term id="averagePrice">Preço médio</Term>}>
           <MoneyEditor
             value={asset.avgPrice}
             ariaLabel={`Preço médio de ${ticker}`}
@@ -340,13 +341,13 @@ function ExchangeRow({
             onSave={onSaveAvgPrice}
           />
         </DataRow>
-        <DataRow label="Cotação">
+        <DataRow label={<Term id="quote">Cotação</Term>}>
           <span className="text-right font-semibold text-slate-200">
             {asset.price > 0 && !asset.quoteMissing ? formatBRL(asset.price) : '—'}
             {asset.quoteStale && <span className="block text-xs font-normal text-slate-400">Não atualizada</span>}
           </span>
         </DataRow>
-        <DataRow label="Ganho">
+        <DataRow label={<Term id="gain">Ganho</Term>}>
           <GainValue asset={asset} />
         </DataRow>
       </div>

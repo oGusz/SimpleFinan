@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import useSWR from 'swr'
 import { Building2, CircleAlert } from 'lucide-react'
 import { InvestmentDisclaimer } from '@/components/investment-disclaimer'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Term } from '@/components/ui/term'
 import { usePortfolio, type Asset } from '@/context/PortfolioContext'
 import { benchmarks12mKey, type BenchmarksResponse } from '@/lib/benchmarks'
 import { categoryOf } from '@/lib/contribution-plan'
@@ -25,17 +26,24 @@ async function fetchJson<T>(url: string): Promise<T> {
   return response.json()
 }
 
-const SORTS: { id: FiiSort; label: string }[] = [
-  { id: 'below-target', label: 'Alvo' },
-  { id: 'dividend-yield', label: 'DY' },
-  { id: 'pvp', label: 'P/VP' },
-  { id: 'weight', label: 'Peso' },
+const SORTS: { id: FiiSort; label: string; explain: string }[] = [
+  { id: 'below-target', label: 'Alvo', explain: 'Primeiro os fundos que estão mais abaixo do peso que você planejou para eles.' },
+  { id: 'dividend-yield', label: 'DY', explain: 'Primeiro os fundos que mais pagaram proventos nos últimos 12 meses, em relação ao preço da cota.' },
+  { id: 'pvp', label: 'P/VP', explain: 'Primeiro os fundos com a cota mais barata em relação ao valor dos bens do fundo.' },
+  { id: 'weight', label: 'Peso', explain: 'Primeiro os fundos que ocupam a menor parte do que você tem em FIIs.' },
 ]
+
+const SORT_TERMS: Record<FiiSort, 'target' | 'dy' | 'pvp' | 'weight'> = {
+  'below-target': 'target',
+  'dividend-yield': 'dy',
+  pvp: 'pvp',
+  weight: 'weight',
+}
 
 const ratio = (value: number | null) =>
   value === null ? '—' : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Stat({ label, value, note }: { label: ReactNode; value: string; note?: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] text-slate-400">{label}</dt>
@@ -87,12 +95,18 @@ export function FiiPanel({ assets }: { assets: Asset[] }) {
           <Building2 className="size-5 text-emerald-400" aria-hidden="true" />
           Seus FIIs
         </h2>
-        <p className="text-sm text-slate-400">Dados de cada fundo e o que mudou. A decisão de onde aportar é sua.</p>
+        <p className="text-sm text-slate-400">Os números de cada fundo imobiliário que você tem, para comparar. A decisão de onde investir é sua.</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <p className="text-xs text-slate-400">Ordenar por (mais abaixo do alvo, maior DY, menor P/VP, menor peso):</p>
+        <p className="text-xs text-slate-400">Ordenar por</p>
         <SegmentedControl label="Ordenar FIIs" options={options} value={activeSort} onChange={setSort} />
+        <p className="text-xs text-slate-300">
+          {SORTS.find((option) => option.id === activeSort)?.explain}{' '}
+          <Term id={SORT_TERMS[activeSort]}>
+            <span className="text-slate-400">O que é {SORTS.find((option) => option.id === activeSort)?.label}?</span>
+          </Term>
+        </p>
       </div>
 
       {concentration && (
@@ -112,7 +126,11 @@ export function FiiPanel({ assets }: { assets: Asset[] }) {
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-semibold text-white">{formatPercent(item.weight)}</p>
-                <p className="text-[11px] text-slate-400">{item.target === null ? 'dos seus FIIs' : `alvo ${formatPercent(item.target)}`}</p>
+                <p className="text-[11px] text-slate-400">
+                  <Term id={item.target === null ? 'weight' : 'target'} align="end">
+                    {item.target === null ? 'dos seus FIIs' : `alvo ${formatPercent(item.target)}`}
+                  </Term>
+                </p>
               </div>
             </div>
 
@@ -124,12 +142,20 @@ export function FiiPanel({ assets }: { assets: Asset[] }) {
             )}
 
             <dl className="grid grid-cols-3 gap-2">
-              <Stat label="DY 12m" value={item.dividendYield === null ? '—' : formatPercent(item.dividendYield)} />
-              <Stat label="P/VP" value={ratio(item.pvp)} note={item.pvpAverage !== null ? `média ${ratio(item.pvpAverage)}` : undefined} />
+              <Stat label={<Term id="dy">DY 12m</Term>} value={item.dividendYield === null ? '—' : formatPercent(item.dividendYield)} />
               <Stat
-                label="Último provento"
+                label={<Term id="pvp">P/VP</Term>}
+                value={ratio(item.pvp)}
+                note={item.pvpAverage !== null ? `costuma ficar em ${ratio(item.pvpAverage)}` : undefined}
+              />
+              <Stat
+                label={
+                  <Term id="lastDividend" align="end">
+                    Último provento
+                  </Term>
+                }
                 value={item.lastDividendChange === null ? '—' : formatPercent(item.lastDividendChange, { signed: true, digits: 0 })}
-                note={item.lastDividendDate ? `vs. média · ${formatDate(item.lastDividendDate)}` : undefined}
+                note={item.lastDividendDate ? `vs. a média · pago ${formatDate(item.lastDividendDate)}` : undefined}
               />
             </dl>
 
@@ -150,8 +176,8 @@ export function FiiPanel({ assets }: { assets: Asset[] }) {
       <div className="flex flex-col gap-1 border-t border-slate-800 pt-3">
         <p className="text-xs text-slate-400">
           {funds?.status === 'unavailable' || !referenceMonth
-            ? 'P/VP e segmento aparecem quando o informe mensal da CVM estiver disponível.'
-            : `P/VP e segmento pelo informe mensal da CVM de ${formatMonthYear(Number(referenceMonth.slice(0, 4)), Number(referenceMonth.slice(5, 7)))}. DY e proventos pelos últimos 12 meses.`}
+            ? 'P/VP e segmento aparecem quando sair o relatório mensal que os fundos enviam à CVM.'
+            : `P/VP e segmento vêm do relatório mensal que os fundos enviam à CVM (${formatMonthYear(Number(referenceMonth.slice(0, 4)), Number(referenceMonth.slice(5, 7)))}). DY e proventos são dos últimos 12 meses.`}
         </p>
         <InvestmentDisclaimer />
       </div>
