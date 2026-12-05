@@ -68,10 +68,14 @@ export function summarizeByDay(bills: CalendarBill[], today: string): Map<string
       days.set(dueDay, { count: 1, status, icon: billIconKey(bill), brand: billBrandDomain(bill.title) })
     } else {
       current.count += 1
-      if (STATUS_WEIGHT[status] > STATUS_WEIGHT[current.status]) {
+      const brand = billBrandDomain(bill.title)
+      const worse = STATUS_WEIGHT[status] > STATUS_WEIGHT[current.status]
+      // Com a mesma situação, o logo de uma empresa diz mais que um ícone genérico.
+      const sameButBranded = STATUS_WEIGHT[status] === STATUS_WEIGHT[current.status] && brand && !current.brand
+      if (worse || sameButBranded) {
         current.status = status
         current.icon = billIconKey(bill)
-        current.brand = billBrandDomain(bill.title)
+        current.brand = brand
       }
     }
   }

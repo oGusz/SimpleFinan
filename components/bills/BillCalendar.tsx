@@ -91,6 +91,20 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
               const isSelected = day === selectedDay
               const dayNumber = Number(day.slice(8, 10))
               const Icon = summary ? iconForKey(summary.icon) : null
+              // Sem logo, o ícone vai num círculo do mesmo tamanho, com o anel da situação do dia.
+              const genericIcon =
+                summary && Icon ? (
+                  <span
+                    className={`flex size-[18px] items-center justify-center rounded-full ring-[1.5px] ${
+                      isSelected ? 'bg-slate-950/15 ring-slate-950' : `bg-slate-800 ${RING_CLASS[summary.status]}`
+                    }`}
+                  >
+                    <Icon
+                      className={`size-[11px] ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
+                      strokeWidth={2.5}
+                    />
+                  </span>
+                ) : null
               const label = summary
                 ? `Dia ${dayNumber}: ${plural(summary.count, 'conta', 'contas')}, ${STATUS_LABEL[summary.status]}`
                 : `Dia ${dayNumber}: sem contas`
@@ -115,24 +129,16 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                     }`}
                   >
                     <span className={`leading-none ${summary ? 'text-[11px]' : ''}`}>{dayNumber}</span>
-                    {summary && Icon && (
+                    {summary && genericIcon && (
                       <span className="flex h-[18px] items-center gap-0.5" aria-hidden="true">
                         {summary.brand ? (
                           <BrandLogo
                             domain={summary.brand}
                             className={`size-[18px] rounded-full ring-[1.5px] ${isSelected ? 'ring-slate-950' : RING_CLASS[summary.status]}`}
-                            fallback={
-                              <Icon
-                                className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
-                                strokeWidth={2.25}
-                              />
-                            }
+                            fallback={genericIcon}
                           />
                         ) : (
-                          <Icon
-                            className={`size-4 ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
-                            strokeWidth={2.25}
-                          />
+                          genericIcon
                         )}
                         {summary.count > 1 && (
                           <span

@@ -1,4 +1,4 @@
-import { BRAND_DOMAINS } from '@/lib/bill-brands'
+import { BRAND_DOMAINS, logoDevPath } from '@/lib/bill-brands'
 
 // Logos mudam pouco: o navegador guarda por uma semana e a CDN da Vercel por um mês.
 const CACHE = 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400'
@@ -16,7 +16,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'imag
 function upstreamUrl(domain: string) {
   const token = process.env.LOGO_DEV_TOKEN
   if (token) {
-    return `https://img.logo.dev/${domain}?token=${encodeURIComponent(token)}&size=96&retina=true&format=png&fallback=404`
+    return `https://img.logo.dev/${logoDevPath(domain)}?token=${encodeURIComponent(token)}&size=96&retina=true&format=png&fallback=404`
   }
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`
 }

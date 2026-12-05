@@ -54,3 +54,15 @@ describe('/api/logo/[domain] sem logo ainda', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('/api/logo/[domain] com busca alternativa', () => {
+  it('a Vivo é buscada pela ação, não pelo domínio', async () => {
+    vi.stubEnv('LOGO_DEV_TOKEN', 'pk_test')
+    const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    await GET(new Request('http://localhost/api/logo/vivo.com.br'), { params: Promise.resolve({ domain: 'vivo.com.br' }) })
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/^https:\/\/img\.logo\.dev\/ticker\/VIVT3\?token=/)
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+})

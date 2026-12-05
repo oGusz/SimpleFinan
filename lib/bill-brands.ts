@@ -2,8 +2,10 @@
  * Empresas conhecidas: quando o nome da conta cita uma delas, a conta mostra o logo da empresa.
  * O logo vem de /api/logo/<domínio>, que só aceita os domínios desta lista.
  * Para incluir uma empresa, basta uma linha nova: [domínio, palavras que a identificam].
+ * Um terceiro item, opcional, troca a busca no logo.dev quando o logo do domínio sai ruim
+ * (por exemplo 'ticker/VIVT3' busca pelo código da ação).
  */
-const BRANDS: [string, string[]][] = [
+const BRANDS: [string, string[], string?][] = [
   // Streaming, música e jogos
   ['netflix.com', ['netflix']],
   ['primevideo.com', ['prime video', 'amazon prime', 'amazon prime video']],
@@ -70,7 +72,8 @@ const BRANDS: [string, string[]][] = [
   ['aliexpress.com', ['aliexpress']],
   ['shein.com', ['shein']],
   // Telefone, internet e TV
-  ['vivo.com.br', ['vivo', 'vivo fibra']],
+  // O logo do domínio da Vivo no logo.dev é pequeno e sai borrado: busca pela ação da Telefônica Brasil.
+  ['vivo.com.br', ['vivo', 'vivo fibra'], 'ticker/VIVT3'],
   ['claro.com.br', ['claro', 'net', 'claro net']],
   ['tim.com.br', ['tim', 'tim live']],
   ['oi.com.br', ['oi', 'oi fibra']],
@@ -107,6 +110,13 @@ const BRANDS: [string, string[]][] = [
   ['xpi.com.br', ['xp', 'xp investimentos']],
   ['btgpactual.com', ['btg']],
   ['portoseguro.com.br', ['porto seguro']],
+  // Seguros
+  ['youse.com.br', ['youse']],
+  ['mapfre.com.br', ['mapfre']],
+  ['allianz.com.br', ['allianz']],
+  ['tokiomarine.com.br', ['tokio marine']],
+  ['hdiseguros.com.br', ['hdi', 'hdi seguros']],
+  ['azulseguros.com.br', ['azul seguros']],
   // Saúde, farmácia e academia
   ['unimed.coop.br', ['unimed']],
   ['amil.com.br', ['amil']],
@@ -139,6 +149,11 @@ const MATCHERS = BRANDS.flatMap(([domain, words]) => words.map((word) => [plain(
   .map(([word, domain]) => [new RegExp(`(^|[^a-z0-9+])${escape(word)}(?=$|[^a-z0-9])`), domain] as const)
 
 export const BRAND_DOMAINS: ReadonlySet<string> = new Set(BRANDS.map(([domain]) => domain))
+
+const LOGO_SOURCES = new Map(BRANDS.filter(([, , source]) => source).map(([domain, , source]) => [domain, source as string]))
+
+/** Caminho da busca no logo.dev: o domínio, ou a busca alternativa da empresa. */
+export const logoDevPath = (domain: string) => LOGO_SOURCES.get(domain) ?? domain
 
 /** Domínio da empresa citada no nome da conta, ou null quando não é uma empresa conhecida. */
 export function billBrandDomain(title: string | null | undefined): string | null {
