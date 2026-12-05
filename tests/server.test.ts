@@ -20,6 +20,9 @@ const cvmSync = vi.hoisted(() => ({
 const fiiSync = vi.hoisted(() => ({
   syncFiiMonthly: vi.fn(async () => ({ status: 'pulado' as const, funds: 0 })),
 }))
+const treasurySync = vi.hoisted(() => ({
+  syncTreasuryRates: vi.fn(async () => ({ status: 'ok' as const, titles: 0, baseDate: null })),
+}))
 const gamificationJobs = vi.hoisted(() => ({
   runGamificationJobs: vi.fn(async () => ({ users: 0, pending: 0, pushes: 0 })),
 }))
@@ -31,6 +34,7 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@sentry/nextjs', () => sentry)
 vi.mock('@/lib/cvm-sync', () => cvmSync)
 vi.mock('@/lib/fii-sync', () => fiiSync)
+vi.mock('@/lib/treasury-sync', () => treasurySync)
 vi.mock('@/lib/market-jobs', () => marketJobs)
 vi.mock('@/lib/gamification-jobs', () => gamificationJobs)
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -416,6 +420,7 @@ describe('rotina diária', () => {
       email: 'desativado',
       cvm: { status: 'ok', tickers: 0, announcements: 0 },
       fii: { status: 'pulado', funds: 0 },
+      treasury: { status: 'ok', titles: 0, baseDate: null },
       market: { snapshots: 0, priceAlerts: 0, announcementAlerts: 0, missingQuotes: 0 },
       gamification: { users: 0, pending: 0, pushes: 0 },
     })

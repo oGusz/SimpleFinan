@@ -74,6 +74,7 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
   }
 
   const today = todayInBrazil()
+  const isIncome = category === 'income'
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -93,8 +94,9 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
       const result = await createGoal({
         title: title.trim(),
         target_amount: targetAmount,
-        current_amount: currentAmount ?? 0,
-        monthly_contribution: monthlyContribution ?? 0,
+        // Na renda passiva, o progresso vem da carteira: nada fica guardado na meta.
+        current_amount: isIncome ? 0 : (currentAmount ?? 0),
+        monthly_contribution: isIncome ? 0 : (monthlyContribution ?? 0),
         category,
         deadline: deadline || undefined,
       })
@@ -180,7 +182,11 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
           </Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Valor alvo" error={fieldErrors.target}>
+            <Field
+              label={isIncome ? 'Renda por mês que você quer' : 'Valor alvo'}
+              hint={isIncome ? 'O progresso vem dos proventos da sua carteira.' : undefined}
+              error={fieldErrors.target}
+            >
               {({ id, describedBy, invalid }) => (
                 <MoneyInput
                   id={id}
@@ -197,30 +203,34 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
               )}
             </Field>
 
-            <Field label="Já guardado" hint="Opcional">
+            {!isIncome && (
+              <Field label="Já guardado" hint="Opcional">
+                {({ id, describedBy }) => (
+                  <MoneyInput
+                    id={id}
+                    value={currentAmount}
+                    disabled={loading}
+                    aria-describedby={describedBy}
+                    onValueChange={setCurrentAmount}
+                  />
+                )}
+              </Field>
+            )}
+          </div>
+
+          {!isIncome && (
+            <Field label="Aporte mensal previsto" hint="Opcional. Usado para estimar quantos meses faltam.">
               {({ id, describedBy }) => (
                 <MoneyInput
                   id={id}
-                  value={currentAmount}
+                  value={monthlyContribution}
                   disabled={loading}
                   aria-describedby={describedBy}
-                  onValueChange={setCurrentAmount}
+                  onValueChange={setMonthlyContribution}
                 />
               )}
             </Field>
-          </div>
-
-          <Field label="Aporte mensal previsto" hint="Opcional. Usado para estimar quantos meses faltam.">
-            {({ id, describedBy }) => (
-              <MoneyInput
-                id={id}
-                value={monthlyContribution}
-                disabled={loading}
-                aria-describedby={describedBy}
-                onValueChange={setMonthlyContribution}
-              />
-            )}
-          </Field>
+          )}
 
           <Field label="Prazo" hint="Opcional" error={fieldErrors.deadline}>
             {({ id, describedBy, invalid }) => (
