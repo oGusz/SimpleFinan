@@ -14,7 +14,7 @@ import { isExchangeTicker } from '@/lib/tickers'
 
 const QUOTE_BATCH = 50
 const CHUNK = 200
-/** Mais que isso num dia vira ruído: o aviso lista os primeiros e manda para a aba de notícias. */
+/** Mais que isso num dia vira ruído: o aviso lista os primeiros e manda para os comunicados na Carteira. */
 const MAX_ANNOUNCEMENTS_PER_MESSAGE = 5
 
 type Admin = SupabaseClient
@@ -261,7 +261,7 @@ async function notifyAnnouncements(admin: Admin, today: string, investments: Inv
         {
           title: pending.length === 1 ? `${first.tickers.join(', ')}: ${first.category}` : `${pending.length} novos comunicados`,
           body: pending.length === 1 ? first.subject.slice(0, 160) : shown.map((item) => item.tickers[0]).join(', '),
-          data: { url: '/noticias' },
+          data: { url: '/carteira#comunicados' },
         },
         announcementsEmail(shown, appUrl),
       )

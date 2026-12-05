@@ -17,6 +17,9 @@ import { formatBRL, formatPercent } from '@/lib/format'
 import { totalValue } from '@/lib/portfolio-metrics'
 
 // O plano busca índices e fica no fim da tela: carrega à parte para não atrasar a lista de ativos.
+// Comunicados da CVM das empresas da carteira, com aviso de fato relevante e provento.
+const CompanyNews = dynamic(() => import('@/components/CompanyNews').then((module) => module.CompanyNews), { ssr: false })
+
 const FiiPanel = dynamic(() => import('@/components/FiiPanel').then((module) => module.FiiPanel), { ssr: false })
 
 const ContributionPlan = dynamic(() => import('@/components/ContributionPlan').then((module) => module.ContributionPlan), {
@@ -150,6 +153,7 @@ export default function CarteiraPage() {
       {assets.length > 0 && (
         <>
           <FiiPanel assets={assets} />
+          <CompanyNews />
           <ContributionPlan assets={assets} />
         </>
       )}
@@ -157,7 +161,6 @@ export default function CarteiraPage() {
       <nav aria-label="Mais sobre a carteira" className="surface flex flex-col divide-y divide-slate-800 px-4">
         {[
           { href: '/proventos', label: 'Radar de proventos' },
-          { href: '/noticias', label: 'Notícias das suas empresas' },
           { href: '/alertas', label: 'Alertas de preço e comunicados' },
           { href: '/fundos', label: 'Ver rentabilidade e índices' },
           { href: '/analises', label: 'Ver análises' },

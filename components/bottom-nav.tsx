@@ -9,6 +9,7 @@ import { INTERNAL_NAV_KEY } from '@/components/back-button'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { useAppMode } from '@/context/AppModeContext'
 import { safeSessionSet } from '@/lib/safe-storage'
+import { useUnseenNews } from '@/lib/use-company-news'
 import { cn } from '@/lib/utils'
 import { SPRING } from '@/components/ui/motion'
 
@@ -27,8 +28,8 @@ export const isRouteWithoutNav = (pathname: string) => ROUTES_WITHOUT_NAV.some((
 
 // Subtelas acendem o item de onde se chega a elas.
 const LEFT_ITEMS = [
-  { href: '/', label: 'Início', icon: Home, also: ['/analises', '/noticias', '/relatorio', '/conquistas', '/salario'] },
-  { href: '/carteira', label: 'Carteira', icon: Wallet, also: ['/fundos', '/proventos', '/alertas'] },
+  { href: '/', label: 'Início', icon: Home, also: ['/analises', '/relatorio', '/conquistas', '/salario'] },
+  { href: '/carteira', label: 'Carteira', icon: Wallet, also: ['/fundos', '/proventos', '/alertas', '/noticias'] },
 ]
 const RIGHT_ITEMS = [
   { href: '/metas', label: 'Metas', icon: Target, also: [] },
@@ -42,9 +43,10 @@ const matches = (pathname: string, route: string) =>
 const ITEM_CLASS =
   'relative flex h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-end gap-0.5 rounded-2xl pb-1 text-[11px] leading-[14px] transition-transform active:scale-95'
 
-function NavItem({ href, label, icon: Icon, active }: {
+function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
   href: string
   label: string
+  badge?: number
   icon: ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: 'true' }>
   active: boolean
 }) {
@@ -69,8 +71,12 @@ function NavItem({ href, label, icon: Icon, active }: {
         transition={{ duration: 0.35, ease: 'easeOut' }}
       >
         <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
+        {badge > 0 && (
+          <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2.5 rounded-full border-2 border-slate-900 bg-amber-400" />
+        )}
       </motion.span>
       <span className="relative">{label}</span>
+      {badge > 0 && <span className="sr-only">, {badge === 1 ? '1 comunicado novo' : `${badge} comunicados novos`}</span>}
     </Link>
   )
 }
@@ -79,6 +85,8 @@ export function BottomNav() {
   const pathname = usePathname()
   const { isOpenFinance, loading } = useAppMode()
   const { openSheet } = useQuickAdd()
+  // Fato relevante ou aviso de provento ainda não visto acende um ponto na Carteira.
+  const { unseen } = useUnseenNews(!isRouteWithoutNav(pathname))
 
   // Fica antes do retorno abaixo porque as rotas sem barra também contam como navegação.
   const firstPath = useRef(pathname)
@@ -98,6 +106,7 @@ export function BottomNav() {
         label={label}
         icon={icon}
         active={[href, ...also].some((route) => matches(pathname, route))}
+        badge={href === '/carteira' ? unseen.length : 0}
       />
     ))
 
