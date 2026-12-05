@@ -10,7 +10,7 @@ import { formatDate, formatPercent, plural } from '@/lib/format'
 import { MIN_HISTORY_DAYS, type HistoryResponse } from '@/lib/history'
 
 const SERIES = [
-  { key: 'points', label: 'Sua carteira', color: '#10b981' },
+  { key: 'points', label: 'Sua carteira', color: '#3ddc97' },
   { key: 'cdi', label: 'CDI', color: '#22d3ee' },
   { key: 'ibov', label: 'Ibovespa', color: '#60a5fa' },
 ] as const

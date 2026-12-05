@@ -9,34 +9,35 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const BACKGROUND = '#0d1117'
-const EMERALD = '#10b981'
-const TEXT = '#f8fafc'
+// Cores da marca: Floresta (fundo do ícone), Hortelã (broto) e Moeda (a sobra).
+const BACKGROUND = '#0b201a'
+const MINT = '#3ddc97'
+const COIN = '#ffc857'
+const COIN_RING = '#e0a32e'
+const TEXT = '#eaf4ee'
 
 const GRID = 512
-const TILE_RADIUS = 112
-const BARS = [
-  { x: 120, y: 288, height: 112 },
-  { x: 216, y: 208, height: 192 },
-  { x: 312, y: 112, height: 288 },
-]
-const BAR_WIDTH = 80
-const BAR_RADIUS = 16
+const TILE_RADIUS = 116
 
-function bars(color, scale = 1) {
-  const shapes = BARS.map(
-    ({ x, y, height }) =>
-      `<rect x="${x}" y="${y}" width="${BAR_WIDTH}" height="${height}" rx="${BAR_RADIUS}" fill="${color}"/>`,
-  ).join('')
+// O broto da moeda: a sobra do mês que cresce e vira meta ou investimento.
+function sprout({ mint = MINT, coin = COIN, ring = COIN_RING, scale = 1 } = {}) {
+  const shapes = [
+    `<path d="M256 290V160" stroke="${mint}" stroke-width="28" stroke-linecap="round"/>`,
+    `<path d="M256 214C200 214 158 184 146 128C204 122 250 154 256 214Z" fill="${mint}"/>`,
+    `<path d="M256 178C306 172 350 138 366 84C304 84 262 120 256 178Z" fill="${mint}"/>`,
+    `<circle cx="256" cy="362" r="92" fill="${coin}"/>`,
+    ring ? `<circle cx="256" cy="362" r="64" fill="none" stroke="${ring}" stroke-width="14"/>` : '',
+  ].join('')
+  // Centraliza o desenho (que vai de y=84 a y=454) antes de escalar.
   const offset = (GRID * (1 - scale)) / 2
-  return `<g transform="translate(${offset} ${offset}) scale(${scale})">${shapes}</g>`
+  return `<g transform="translate(${offset} ${offset}) scale(${scale}) translate(0 -13)">${shapes}</g>`
 }
 
-function svg({ size = GRID, background, radius = 0, color = EMERALD, scale = 1 }) {
+function svg({ size = GRID, background, radius = 0, scale = 1, mark = {} }) {
   const tile = background
     ? `<rect width="${GRID}" height="${GRID}" rx="${radius}" fill="${background}"/>`
     : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${GRID} ${GRID}">${tile}${bars(color, scale)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${GRID} ${GRID}">${tile}${sprout({ ...mark, scale })}</svg>`
 }
 
 const roundedTile = (size) => svg({ size, background: BACKGROUND, radius: TILE_RADIUS })
@@ -83,8 +84,8 @@ function ogImage() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="${width}" height="${height}" fill="${BACKGROUND}"/>
   <g transform="translate(${left} ${(height - tile) / 2}) scale(${tile / GRID})">
-    <rect width="${GRID}" height="${GRID}" rx="${TILE_RADIUS}" fill="#161b22"/>
-    ${bars(EMERALD)}
+    <rect width="${GRID}" height="${GRID}" rx="${TILE_RADIUS}" fill="#1b3a30"/>
+    ${sprout()}
   </g>
   <g transform="translate(${left + tile + gap} ${baseline}) scale(${textScale})" fill="none" stroke="${TEXT}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
     ${word.markup}
@@ -99,18 +100,18 @@ const PNGS = [
   { file: 'mobile/assets/icon.png', source: fullBleed(1024, 1), flatten: opaque },
   // A área segura do ícone adaptativo do Android é o círculo central de 66 dp em 108 dp.
   { file: 'mobile/assets/adaptive-icon.png', source: svg({ size: 1024, scale: 0.72 }) },
-  // O Android usa só o canal alfa no ícone de notificação; por isso as barras ficam sem fundo.
-  { file: 'mobile/assets/splash-icon.png', source: svg({ size: 1024, scale: 1.6 }) },
+  // O Android usa só o canal alfa no ícone de notificação; por isso o broto fica sem fundo.
+  { file: 'mobile/assets/splash-icon.png', source: svg({ size: 1024, scale: 1.1 }) },
   { file: 'mobile/assets/favicon.png', source: roundedTile(48) },
   { file: 'public/icon-192.png', source: roundedTile(192) },
   { file: 'public/icon-512.png', source: roundedTile(512) },
   { file: 'public/icon-maskable-512.png', source: fullBleed(512, 0.85), flatten: opaque },
   { file: 'public/apple-icon.png', source: fullBleed(180, 1), flatten: opaque },
-  // Em aba escura, o quadrado escuro sumiria no fundo: lá a cor se inverte.
+  // Em aba escura, o quadrado escuro sumiria no fundo: lá o fundo fica hortelã e o broto escuro.
   { file: 'public/icon-light-32x32.png', source: roundedTile(32) },
   {
     file: 'public/icon-dark-32x32.png',
-    source: svg({ size: 32, background: EMERALD, radius: TILE_RADIUS, color: BACKGROUND }),
+    source: svg({ size: 32, background: MINT, radius: TILE_RADIUS, mark: { mint: BACKGROUND } }),
   },
   { file: 'public/og-image.png', source: ogImage(), flatten: opaque },
 ]

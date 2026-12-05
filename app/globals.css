@@ -143,6 +143,68 @@ html {
   }
 }
 
+/* ─── Marca SimpleFinan ──────────────────────────────────────────────────────
+   Floresta (fundo), Hortelã #3DDC97 (ação), Moeda #FFC857 (a sobra), Coral (vencido).
+   Os tons slate e emerald do Tailwind são redefinidos aqui, então as classes
+   espalhadas pelas telas (bg-slate-900, text-emerald-400...) já seguem a marca. */
+@theme {
+  --font-display: var(--font-sora), var(--font-geist-sans), sans-serif;
+  --color-coin: #ffc857;
+  --color-slate-50: oklch(0.984 0.003 170);
+  --color-slate-100: oklch(0.968 0.006 170);
+  --color-slate-200: oklch(0.929 0.011 170);
+  --color-slate-300: oklch(0.869 0.018 170);
+  --color-slate-400: oklch(0.704 0.03 170);
+  --color-slate-500: oklch(0.554 0.034 170);
+  --color-slate-600: oklch(0.446 0.032 170);
+  --color-slate-700: oklch(0.372 0.032 170);
+  --color-slate-800: oklch(0.279 0.03 170);
+  --color-slate-900: oklch(0.215 0.028 170);
+  --color-slate-950: oklch(0.129 0.025 170);
+  --color-emerald-300: oklch(0.87 0.13 160);
+  --color-emerald-400: oklch(0.797 0.164 159.7);
+  --color-emerald-500: oklch(0.74 0.165 160);
+  --color-emerald-600: oklch(0.64 0.145 161);
+  --color-emerald-700: oklch(0.54 0.12 163);
+}
+
+:root,
+.dark {
+  --background: oklch(0.18 0.025 170);
+  --foreground: oklch(0.968 0.008 165);
+  --card: oklch(0.215 0.028 170);
+  --card-foreground: oklch(0.968 0.008 165);
+  --popover: oklch(0.215 0.028 170);
+  --popover-foreground: oklch(0.968 0.008 165);
+  --primary: oklch(0.797 0.164 159.7);
+  --primary-foreground: oklch(0.224 0.03 172.6);
+  --secondary: oklch(0.279 0.03 170);
+  --secondary-foreground: oklch(0.968 0.008 165);
+  --muted: oklch(0.279 0.03 170);
+  --muted-foreground: oklch(0.704 0.03 170);
+  --accent: oklch(0.279 0.03 170);
+  --accent-foreground: oklch(0.968 0.008 165);
+  --destructive: oklch(0.714 0.18 30.8);
+  --success: oklch(0.797 0.164 159.7);
+  --warning: oklch(0.861 0.142 82.7);
+  --ring: oklch(0.797 0.164 159.7);
+  --sidebar: oklch(0.215 0.028 170);
+  --sidebar-foreground: oklch(0.968 0.008 165);
+  --sidebar-primary: oklch(0.797 0.164 159.7);
+  --sidebar-primary-foreground: oklch(0.224 0.03 172.6);
+  --sidebar-accent: oklch(0.279 0.03 170);
+  --sidebar-accent-foreground: oklch(0.968 0.008 165);
+  --sidebar-ring: oklch(0.797 0.164 159.7);
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
 @utility tnum {
   font-variant-numeric: tabular-nums;
 }

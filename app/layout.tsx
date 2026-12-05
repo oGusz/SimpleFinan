@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist, Geist_Mono, Sora } from 'next/font/google'
 import './globals.css'
 
 import { PortfolioProvider } from '@/context/PortfolioContext'
@@ -17,6 +17,12 @@ import { ToastProvider } from '@/components/ui/toast'
 const geistSans = Geist({
   subsets: ['latin'],
   variable: '--font-geist-sans',
+})
+
+const sora = Sora({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-sora',
 })
 
 const geistMono = Geist_Mono({
@@ -80,7 +86,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'dark',
-  themeColor: '#0d1117',
+  themeColor: '#061510',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -94,7 +100,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`dark bg-background ${geistSans.variable} ${geistMono.variable}`}
+      className={`dark bg-background ${geistSans.variable} ${geistMono.variable} ${sora.variable}`}
     >
       <body className="font-sans antialiased">
         <MotionProvider>
