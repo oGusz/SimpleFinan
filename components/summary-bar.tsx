@@ -1,3 +1,4 @@
+import { AnimatedNumber } from '@/components/ui/motion'
 import { formatBRL } from '@/lib/format'
 
 interface SummaryBill {
@@ -57,7 +58,7 @@ export function SummaryBar({ bills, patrimonio, footnote }: SummaryBarProps) {
             <dt className="text-xs text-slate-400">{label}</dt>
             {/* Valor grande quebra de linha: dinheiro cortado no meio seria lido errado. */}
             <dd className={`mt-0.5 text-sm font-semibold tabular-nums [overflow-wrap:anywhere] ${className}`}>
-              {formatBRL(value)}
+              {value === null ? formatBRL(value) : <AnimatedNumber value={value} format={formatBRL} />}
             </dd>
           </div>
         ))}
