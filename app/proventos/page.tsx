@@ -138,7 +138,7 @@ export default function ProventosPage() {
       {loading ? (
         <div aria-busy="true" className="space-y-3">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="h-28 animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60" />
+            <div key={key} className="h-28 skeleton" />
           ))}
         </div>
       ) : exchangeAssets.length === 0 ? (

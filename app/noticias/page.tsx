@@ -175,7 +175,7 @@ export default function NoticiasPage() {
       ) : loading ? (
         <ul aria-busy="true" className="space-y-3">
           {[0, 1, 2].map((key) => (
-            <li key={key} className="h-32 animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60" />
+            <li key={key} className="h-32 skeleton" />
           ))}
         </ul>
       ) : error ? (

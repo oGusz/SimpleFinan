@@ -25,6 +25,9 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Field } from '@/components/ui/field'
 import { ConfirmDialog, Modal } from '@/components/ui/modal'
 import { MoneyInput } from '@/components/ui/money-input'
+import { AnimatedNumber, CelebrationBurst, SPRING } from '@/components/ui/motion'
+import { PageHeader } from '@/components/ui/page-header'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useToast } from '@/components/ui/toast'
 import { todayInBrazil } from '@/lib/finance-insights'
 import { formatBRL, formatBRLCompact, formatPercent, plural } from '@/lib/format'
@@ -97,6 +100,9 @@ export default function MetasPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
+  // Meta que acabou de chegar a 100% e o disparo da comemoração no card dela.
+  const [celebration, setCelebration] = useState<{ goalId: string; key: number } | null>(null)
+
   const metrics = useMemo(() => {
     const list = goals ?? []
     let totalTarget = 0
@@ -159,37 +165,68 @@ export default function MetasPage() {
     }
   }
 
-  const tabs: { id: FilterTab; label: string }[] = [
-    { id: 'all', label: `Todas (${goalCount})` },
-    { id: 'active', label: `Em curso (${goalCount - metrics.completedCount})` },
-    { id: 'completed', label: `Feitas (${metrics.completedCount})` },
+  // O card muda na hora; se o servidor recusar, o valor anterior volta e o aviso aparece.
+  const moveFunds = async (goal: Goal, delta: number) => {
+    const before = amountsOf(goal)
+    const nextAmount = before.current + delta
+    const reachesTarget = !before.isDone && before.target > 0 && nextAmount >= before.target
+
+    const apply = (list: Goal[] | undefined) =>
+      (list ?? []).map((item) => (item.id === goal.id ? { ...item, current_amount: nextAmount } : item))
+
+    if (reachesTarget) setCelebration({ goalId: goal.id, key: Date.now() })
+
+    try {
+      await loadGoals(
+        async (current) => {
+          const result = await addFundsToGoal(goal.id, delta)
+          if (!result.success) throw new Error(result.error)
+          return apply(current)
+        },
+        { optimisticData: apply, rollbackOnError: true, populateCache: true, revalidate: true },
+      )
+      toast({
+        message: reachesTarget
+          ? `Meta conquistada! ${goal.title} chegou a 100%.`
+          : delta > 0
+            ? 'Valor adicionado à meta.'
+            : 'Valor retirado da meta.',
+        kind: 'success',
+      })
+      if (delta > 0) refreshGamification()
+    } catch (failure) {
+      if (reachesTarget) setCelebration(null)
+      const message = failure instanceof Error && failure.message ? failure.message : SAVE_FAILED
+      toast({ message, kind: 'error' })
+    }
+  }
+
+  const tabs = [
+    { id: 'all' as const, label: 'Todas', count: goalCount },
+    { id: 'active' as const, label: 'Em curso', count: goalCount - metrics.completedCount },
+    { id: 'completed' as const, label: 'Feitas', count: metrics.completedCount },
   ]
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-6 pb-28">
-      <div className="flex items-center justify-between gap-2 pb-1">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
-            <Target className="h-5 w-5 stroke-[2.2]" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl leading-tight font-bold tracking-tight text-white">Metas</h1>
-            {goalCount > 0 && <p className="text-xs text-slate-400">{plural(goalCount, 'objetivo', 'objetivos')}</p>}
-          </div>
-        </div>
-
-        {/* Sem metas, a ação fica só no estado vazio, para não haver dois botões iguais. */}
-        {goalCount > 0 && (
-          <button
-            type="button"
-            onClick={() => openQuickAdd('goal')}
-            className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-sm font-bold text-slate-950 shadow-sm shadow-emerald-950/40 transition-transform active:scale-95"
-          >
-            <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-            Nova Meta
-          </button>
-        )}
-      </div>
+    <main className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28 md:max-w-3xl">
+      <PageHeader
+        icon={Target}
+        title="Metas"
+        subtitle={goalCount > 0 ? plural(goalCount, 'objetivo', 'objetivos') : undefined}
+        action={
+          // Sem metas, a ação fica só no estado vazio, para não haver dois botões iguais.
+          goalCount > 0 && (
+            <button
+              type="button"
+              onClick={() => openQuickAdd('goal')}
+              className="press flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-sm font-bold text-slate-950 shadow-sm shadow-emerald-950/40"
+            >
+              <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+              Nova Meta
+            </button>
+          )
+        }
+      />
 
       {goals === undefined ? (
         error ? (
@@ -205,7 +242,12 @@ export default function MetasPage() {
           <SkeletonCards />
         )
       ) : goals.length === 0 ? (
-        <div className="flex flex-col gap-3">
+        <motion.div
+          className="flex flex-col gap-3"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
           <EmptyState
             icon={Target}
             title="Qual é seu próximo objetivo?"
@@ -219,7 +261,7 @@ export default function MetasPage() {
               type="button"
               onClick={() => openQuickAdd('goal', { category: 'emergency' })}
               aria-label="Criar meta de reserva"
-              className="flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-slate-700 px-4 text-sm font-medium text-slate-200 hover:bg-slate-800"
+              className="press flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-slate-700 px-4 text-sm font-medium text-slate-200 hover:bg-slate-800"
             >
               <Shield className="h-4 w-4 text-amber-400" aria-hidden="true" />
               Reserva
@@ -228,13 +270,13 @@ export default function MetasPage() {
               type="button"
               onClick={() => openQuickAdd('goal', { category: 'travel' })}
               aria-label="Criar meta de viagem"
-              className="flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-slate-700 px-4 text-sm font-medium text-slate-200 hover:bg-slate-800"
+              className="press flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-slate-700 px-4 text-sm font-medium text-slate-200 hover:bg-slate-800"
             >
               <Plane className="h-4 w-4 text-sky-400" aria-hidden="true" />
               Viagem
             </button>
           </div>
-        </div>
+        </motion.div>
       ) : (
         <>
           {/* Falhou só a atualização: o último valor conhecido continua à vista, com o aviso. */}
@@ -249,202 +291,95 @@ export default function MetasPage() {
             </div>
           )}
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/70 p-4 shadow-sm backdrop-blur-md">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-400">Progresso geral</span>
-              <span className="font-mono text-sm font-bold text-emerald-400">
-                {formatPercent(metrics.overallProgress)}
+          <motion.section
+            aria-label="Resumo das metas"
+            className="surface flex flex-col gap-3 p-4"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="min-w-0 font-medium text-slate-400">
+                Progresso geral
+                <span className="text-slate-500"> · </span>
+                <span className="text-emerald-400">
+                  {metrics.completedCount} de {goals.length} {goals.length === 1 ? 'concluída' : 'concluídas'}
+                </span>
               </span>
+              <AnimatedNumber
+                value={metrics.overallProgress}
+                format={(value) => formatPercent(Math.round(value * 10) / 10)}
+                className="shrink-0 font-mono text-sm font-bold text-emerald-400"
+              />
             </div>
 
             <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
               <motion.div
-                className="h-full rounded-full bg-emerald-500"
+                className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400"
                 initial={{ width: 0 }}
                 animate={{ width: `${metrics.overallProgress}%` }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
+                transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-2 border-t border-slate-900 pt-2 min-[360px]:grid-cols-3">
+            {/* Duas colunas: em três, um valor de cinco dígitos quebrava no meio dos centavos. */}
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-800/70 pt-2">
               <div className="min-w-0">
                 <span className="block text-xs text-slate-400">Guardado</span>
-                <span className="font-mono text-sm font-bold break-words text-white">
-                  {formatBRL(metrics.totalCurrent)}
-                </span>
+                <AnimatedNumber
+                  value={metrics.totalCurrent}
+                  format={formatBRL}
+                  className="font-mono text-base font-bold [overflow-wrap:anywhere] text-white"
+                />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 text-right">
                 <span className="block text-xs text-slate-400">Falta</span>
-                <span className="font-mono text-sm font-semibold break-words text-slate-300">
-                  {formatBRL(metrics.remainingToSave)}
-                </span>
-              </div>
-              <div className="min-w-0 min-[360px]:text-right">
-                <span className="block text-xs text-slate-400">Concluídas</span>
-                <span className="font-mono text-sm font-bold text-emerald-400">
-                  {metrics.completedCount} de {goals.length}
-                </span>
+                <AnimatedNumber
+                  value={metrics.remainingToSave}
+                  format={formatBRL}
+                  className="font-mono text-base font-semibold [overflow-wrap:anywhere] text-slate-300"
+                />
               </div>
             </div>
-          </div>
+          </motion.section>
 
-          <div
-            role="group"
-            aria-label="Filtrar metas"
-            className="grid grid-cols-3 rounded-xl border border-slate-800/80 bg-slate-950 p-1 text-xs font-semibold"
-          >
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={filterTab === tab.id}
-                onClick={() => setFilterTab(tab.id)}
-                className={`h-11 cursor-pointer rounded-lg transition-all ${
-                  filterTab === tab.id ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl label="Filtrar metas" options={tabs} value={filterTab} onChange={setFilterTab} />
 
-          <div className="flex flex-col gap-3">
-            {filteredGoals.length === 0 ? (
-              filterTab === 'completed' ? (
-                <EmptyState
-                  icon={CheckCircle2}
-                  title="Nenhuma meta concluída ainda"
-                  description="Quando uma meta chegar ao valor alvo, ela aparece aqui."
-                />
-              ) : (
-                <EmptyState
-                  icon={Sparkles}
-                  title="Nenhuma meta em curso"
-                  description="Todas as suas metas foram concluídas."
-                />
-              )
+          {filteredGoals.length === 0 ? (
+            filterTab === 'completed' ? (
+              <EmptyState
+                icon={CheckCircle2}
+                title="Nenhuma meta concluída ainda"
+                description="Quando uma meta chegar ao valor alvo, ela aparece aqui."
+              />
             ) : (
-              <AnimatePresence initial={false}>
-                {filteredGoals.map((goal) => {
-                  const { current, target, isDone } = amountsOf(goal)
-                  const percent = isDone ? 100 : displayPercent(current, target, 0)
-                  const categoryId = normalizeGoalCategory(goal.category)
-                  const category = GOAL_CATEGORIES.find((item) => item.id === categoryId) ?? GOAL_CATEGORIES[5]
-                  const CategoryIcon = category.icon
-                  const pace = calculatePace(goal, today)
-                  const contribution = Number(goal.monthly_contribution || 0)
-
-                  return (
-                    <motion.div
-                      key={goal.id}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
-                      className={`flex flex-col gap-3 rounded-2xl border p-4 transition-all ${
-                        isDone ? 'border-emerald-500/30 bg-slate-950/70' : 'border-slate-800/80 bg-slate-950/80 shadow-sm'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <div className={`shrink-0 rounded-xl border p-2 ${CATEGORY_COLORS[categoryId]}`}>
-                            <CategoryIcon className="h-4 w-4" aria-hidden="true" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex min-w-0 items-center gap-1.5">
-                              <span className="min-w-0 text-sm font-bold break-words text-white">{goal.title}</span>
-                              {isDone && (
-                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                              )}
-                            </div>
-                            <span className="block text-xs text-slate-400">{category.label}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1">
-                          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-bold text-emerald-400">
-                            {formatPercent(percent, { digits: 0 })}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => requestDelete(goal)}
-                            className="-mr-2 flex size-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-all hover:text-rose-400 active:scale-90 active:bg-rose-500/10"
-                            aria-label={`Excluir meta ${goal.title}`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isDone ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]' : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                        <div>
-                          <span className="block text-xs text-slate-400">Alcançado</span>
-                          <span className="font-mono font-bold text-white">{formatBRL(current)}</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="block text-xs text-slate-400">Alvo</span>
-                          <span className="font-mono font-semibold text-slate-300">{formatBRL(target)}</span>
-                        </div>
-                      </div>
-
-                      {/* Sem truncar: em 320 px o ritmo quebra a linha e, se precisar, o botão desce. */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-900 pt-2 text-xs">
-                        <div className="min-w-0 flex-1 basis-32 text-slate-400">
-                          {isDone ? (
-                            <span className="flex items-center gap-1 font-medium text-emerald-400">
-                              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Meta conquistada!
-                            </span>
-                          ) : pace?.expired ? (
-                            <span className="flex items-center gap-1 text-rose-400">
-                              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Prazo encerrado
-                            </span>
-                          ) : pace ? (
-                            <span className="flex items-start gap-1">
-                              <Clock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                              <span className="min-w-0">
-                                <strong className="block font-mono break-words text-slate-200">
-                                  ~{formatBRL(pace.monthlyNeeded)}/mês
-                                </strong>
-                                {pace.daysLeft === 0
-                                  ? 'O prazo termina hoje'
-                                  : plural(pace.daysLeft, 'dia restante', 'dias restantes')}
-                              </span>
-                            </span>
-                          ) : contribution > 0 ? (
-                            <span>Aporte previsto: {formatBRL(contribution)}/mês</span>
-                          ) : (
-                            <span>Sem prazo definido</span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFundsTarget(goal)
-                            setFundsOpen(true)
-                          }}
-                          aria-label={`Movimentar ${goal.title}`}
-                          className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-slate-200 transition-all active:scale-95 active:border-emerald-500/50"
-                        >
-                          <Coins className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                          Movimentar
-                        </button>
-                      </div>
-                    </motion.div>
-                  )
-                })}
+              <EmptyState
+                icon={Sparkles}
+                title="Nenhuma meta em curso"
+                description="Todas as suas metas foram concluídas."
+              />
+            )
+          ) : (
+            // Uma coluna no celular; a partir do tablet, duas.
+            <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+              <AnimatePresence>
+                {filteredGoals.map((goal, index) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    index={index}
+                    today={today}
+                    celebrateKey={celebration?.goalId === goal.id ? celebration.key : 0}
+                    onDelete={() => requestDelete(goal)}
+                    onMove={() => {
+                      setFundsTarget(goal)
+                      setFundsOpen(true)
+                    }}
+                  />
+                ))}
               </AnimatePresence>
-            )}
-          </div>
+            </div>
+          )}
         </>
       )}
 
@@ -455,7 +390,7 @@ export default function MetasPage() {
           open={fundsOpen}
           onOpenChange={setFundsOpen}
           onClosed={() => setFundsTarget(null)}
-          onSuccess={() => void loadGoals()}
+          onSubmit={(delta) => void moveFunds(fundsTarget, delta)}
         />
       )}
 
@@ -474,59 +409,190 @@ export default function MetasPage() {
   )
 }
 
+function GoalCard({
+  goal,
+  index,
+  today,
+  celebrateKey,
+  onDelete,
+  onMove,
+}: {
+  goal: Goal
+  index: number
+  today: string
+  celebrateKey: number
+  onDelete: () => void
+  onMove: () => void
+}) {
+  const { current, target, isDone } = amountsOf(goal)
+  const percent = isDone ? 100 : displayPercent(current, target, 0)
+  const categoryId = normalizeGoalCategory(goal.category)
+  const category = GOAL_CATEGORIES.find((item) => item.id === categoryId) ?? GOAL_CATEGORIES[5]
+  const CategoryIcon = category.icon
+  const pace = calculatePace(goal, today)
+  const contribution = Number(goal.monthly_contribution || 0)
+
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{
+        ...SPRING,
+        opacity: { duration: 0.25, delay: Math.min(index, 8) * 0.04 },
+        y: { ...SPRING, delay: Math.min(index, 8) * 0.04 },
+      }}
+      className={`relative flex min-w-0 flex-col gap-3 rounded-2xl border p-4 ${
+        isDone
+          ? 'border-emerald-500/30 bg-gradient-to-b from-emerald-500/[0.07] to-slate-950/70'
+          : 'border-slate-800/80 bg-slate-950/80 shadow-sm'
+      }`}
+    >
+      <CelebrationBurst trigger={celebrateKey} />
+
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className={`shrink-0 rounded-xl border p-2 ${CATEGORY_COLORS[categoryId]}`}>
+            <CategoryIcon className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="min-w-0 text-sm font-bold break-words text-white">{goal.title}</h2>
+              <AnimatePresence>
+                {isDone && (
+                  <motion.span
+                    initial={{ scale: 0, rotate: -45 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+                    className="flex shrink-0"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </div>
+            {/* Meta chamada pelo próprio nome da categoria não repete a mesma palavra embaixo. */}
+            {category.label.toLowerCase() !== goal.title.trim().toLowerCase() && (
+              <span className="block text-xs text-slate-400">{category.label}</span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-bold text-emerald-400">
+            <AnimatedNumber value={percent} format={(value) => formatPercent(Math.round(value), { digits: 0 })} />
+          </span>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="-mr-2 flex size-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-all hover:text-rose-400 active:scale-90 active:bg-rose-500/10"
+            aria-label={`Excluir meta ${goal.title}`}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
+        <motion.div
+          className={`h-full rounded-full ${
+            isDone ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'
+          }`}
+          initial={{ width: 0 }}
+          animate={{ width: `${percent}%` }}
+          transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1], delay: Math.min(index, 8) * 0.04 + 0.1 }}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+        <div className="min-w-0">
+          <span className="block text-xs text-slate-400">Alcançado</span>
+          <AnimatedNumber value={current} format={formatBRL} className="font-mono font-bold break-words text-white" />
+        </div>
+        <div className="min-w-0 text-right">
+          <span className="block text-xs text-slate-400">Alvo</span>
+          <span className="font-mono font-semibold break-words text-slate-300">{formatBRL(target)}</span>
+        </div>
+      </div>
+
+      {/* Sem truncar: em 320 px o ritmo quebra a linha e, se precisar, o botão desce. */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-900 pt-2 text-xs">
+        <div className="min-w-0 flex-1 basis-32 text-slate-400">
+          {isDone ? (
+            <span className="flex items-center gap-1 font-medium text-emerald-400">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Meta conquistada!
+            </span>
+          ) : pace?.expired ? (
+            <span className="flex items-center gap-1 text-rose-400">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Prazo encerrado
+            </span>
+          ) : pace ? (
+            <span className="flex items-start gap-1">
+              <Clock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
+                <strong className="block font-mono break-words text-slate-200">~{formatBRL(pace.monthlyNeeded)}/mês</strong>
+                {pace.daysLeft === 0 ? 'O prazo termina hoje' : plural(pace.daysLeft, 'dia restante', 'dias restantes')}
+              </span>
+            </span>
+          ) : contribution > 0 ? (
+            <span>Aporte previsto: {formatBRL(contribution)}/mês</span>
+          ) : (
+            <span>Sem prazo definido</span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onMove}
+          aria-label={`Movimentar ${goal.title}`}
+          className="press flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-slate-200 active:border-emerald-500/50"
+        >
+          <Coins className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          Movimentar
+        </button>
+      </div>
+    </motion.article>
+  )
+}
+
 function FundsGoalModal({
   goal,
   open,
   onOpenChange,
   onClosed,
-  onSuccess,
+  onSubmit,
 }: {
   goal: Goal
   open: boolean
   onOpenChange: (open: boolean) => void
   onClosed: () => void
-  onSuccess: () => void
+  /** Recebe o valor com sinal: positivo adiciona, negativo retira. */
+  onSubmit: (delta: number) => void
 }) {
-  const { toast } = useToast()
   const formId = useId()
 
   const [amount, setAmount] = useState<number | null>(null)
   const [mode, setMode] = useState<'add' | 'withdraw'>('add')
-  const [loading, setLoading] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
-  const handleOpenChange = (next: boolean) => {
-    // Fechar no meio do envio esconderia o resultado.
-    if (loading && !next) return
-    onOpenChange(next)
-  }
+  const saved = Number(goal.current_amount || 0)
 
   const changeAmount = (value: number | null) => {
     setAmount(value)
     setFormError(null)
   }
 
-  const handleSubmit = async (event: FormEvent) => {
+  // A resposta do servidor não prende a tela: o card muda na hora e, se falhar, volta com um aviso.
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (loading || amount == null || amount <= 0) return
-
-    setLoading(true)
-    setFormError(null)
-    try {
-      const result = await addFundsToGoal(goal.id, mode === 'add' ? amount : -amount)
-      if (!result.success) {
-        setFormError(result.error)
-        return
-      }
-      onOpenChange(false)
-      toast({ message: mode === 'add' ? 'Valor adicionado à meta.' : 'Valor retirado da meta.', kind: 'success' })
-      if (mode === 'add') refreshGamification()
-      onSuccess()
-    } catch {
-      setFormError(SAVE_FAILED)
-    } finally {
-      setLoading(false)
+    if (amount == null || amount <= 0) return
+    if (mode === 'withdraw' && amount > saved) {
+      setFormError('O resgate é maior que o valor guardado na meta.')
+      return
     }
+    onOpenChange(false)
+    onSubmit(mode === 'add' ? amount : -amount)
   }
 
   const modes = [
@@ -537,20 +603,19 @@ function FundsGoalModal({
   return (
     <Modal
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={onOpenChange}
       onClosed={onClosed}
       title={`Movimentar ${goal.title}`}
-      description={`Guardado até agora: ${formatBRL(Number(goal.current_amount || 0))}`}
+      description={`Guardado até agora: ${formatBRL(saved)}`}
       footer={
         <>
-          <Button variant="secondary" className="flex-1" disabled={loading} onClick={() => handleOpenChange(false)}>
+          <Button variant="secondary" className="flex-1" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button
             type="submit"
             form={formId}
-            disabled={loading || amount == null}
-            aria-busy={loading}
+            disabled={amount == null}
             className={`flex-1 ${mode === 'withdraw' ? 'bg-rose-700 text-white hover:bg-rose-600' : ''}`}
           >
             {mode === 'add' ? 'Adicionar' : 'Retirar'}
@@ -568,7 +633,6 @@ function FundsGoalModal({
             <button
               key={id}
               type="button"
-              disabled={loading}
               aria-pressed={mode === id}
               onClick={() => {
                 setMode(id)
@@ -589,7 +653,6 @@ function FundsGoalModal({
             <MoneyInput
               id={id}
               value={amount}
-              disabled={loading}
               aria-describedby={describedBy}
               onValueChange={changeAmount}
             />
@@ -602,7 +665,6 @@ function FundsGoalModal({
             <button
               key={value}
               type="button"
-              disabled={loading}
               aria-pressed={amount === value}
               onClick={() => changeAmount(value)}
               className={`h-11 cursor-pointer rounded-lg border text-xs font-bold transition-transform active:scale-95 disabled:opacity-60 ${

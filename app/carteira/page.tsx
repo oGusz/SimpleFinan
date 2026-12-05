@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { ChevronRight, Target, Trophy } from 'lucide-react'
+import { ChevronRight, Target, Trophy, Wallet } from 'lucide-react'
 import { PageSkeleton } from '@/components/page-skeleton'
 import PortfolioManager from '@/components/PortfolioManager'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { Field } from '@/components/ui/field'
 import { MoneyInput } from '@/components/ui/money-input'
 import { useToast } from '@/components/ui/toast'
@@ -19,7 +20,7 @@ import { totalValue } from '@/lib/portfolio-metrics'
 const ContributionPlan = dynamic(() => import('@/components/ContributionPlan').then((module) => module.ContributionPlan), {
   ssr: false,
   loading: () => (
-    <div role="status" aria-label="Carregando plano de aporte" className="h-96 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+    <div role="status" aria-label="Carregando plano de aporte" className="h-96 skeleton" />
   ),
 })
 
@@ -129,13 +130,16 @@ export default function CarteiraPage() {
   const modeLabel = isOpenFinance ? 'Open Finance' : isPremium ? 'Modo manual' : 'Plano Gratuito'
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-white">Minha carteira</h1>
-        <span className="mt-1 shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-          {modeLabel}
-        </span>
-      </header>
+    <main className="stagger mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28">
+      <PageHeader
+        icon={Wallet}
+        title="Minha carteira"
+        action={
+          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+            {modeLabel}
+          </span>
+        }
+      />
 
       <GoalCard total={totalValue(assets)} />
 
@@ -145,7 +149,7 @@ export default function CarteiraPage() {
         <ContributionPlan assets={assets} />
       )}
 
-      <nav aria-label="Mais sobre a carteira" className="flex flex-col divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900/60 px-4">
+      <nav aria-label="Mais sobre a carteira" className="surface flex flex-col divide-y divide-slate-800 px-4">
         {[
           { href: '/proventos', label: 'Radar de proventos' },
           { href: '/noticias', label: 'Notícias das suas empresas' },
@@ -153,7 +157,7 @@ export default function CarteiraPage() {
           { href: '/fundos', label: 'Ver rentabilidade e índices' },
           { href: '/analises', label: 'Ver análises' },
         ].map(({ href, label }) => (
-          <Link key={href} href={href} className="flex min-h-12 items-center justify-between gap-2 text-sm font-medium text-slate-200 hover:text-white">
+          <Link key={href} href={href} className="press flex min-h-12 items-center justify-between gap-2 text-sm font-medium text-slate-200 hover:text-white">
             {label}
             <ChevronRight className="size-4 text-slate-400" aria-hidden="true" />
           </Link>

@@ -37,7 +37,7 @@ const TARGETS_KEY = '@simplefinan:plan-class-targets'
 
 const YEAR_OPTIONS = [5, 10, 20, 30]
 const EXTRA_CONTRIBUTION = 200
-const CARD = 'flex w-full flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-4'
+const CARD = 'surface flex w-full flex-col gap-4 p-4'
 const BASIC_CLASSES: AssetCategory[] = ['Ações', 'Fundos imobiliários', 'Renda fixa', 'ETFs']
 
 const SCENARIO_COLORS: Record<Scenario['id'], string> = {
@@ -471,7 +471,7 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
         </ul>
 
         {rates.loading ? (
-          <div role="status" aria-label="Carregando índices" className="h-12 animate-pulse rounded-lg bg-slate-800/50" />
+          <div role="status" aria-label="Carregando índices" className="h-12 skeleton" />
         ) : (
           (rates.cdi !== null || rates.portfolioPrice !== null) && (
             <dl className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">

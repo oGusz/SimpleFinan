@@ -107,7 +107,7 @@ function ChartTooltip({ active, label, payload, lines }: ChartTooltipProps) {
 }
 
 function ChartSkeleton() {
-  return <div role="status" aria-label="Carregando índices" className="h-56 w-full animate-pulse rounded-xl bg-slate-800/50" />
+  return <div role="status" aria-label="Carregando índices" className="h-56 w-full skeleton rounded-xl" />
 }
 
 // O Recharts pesa: o gráfico fica em um pedaço separado, baixado só quando há dados para desenhar.
@@ -573,7 +573,7 @@ export default function FundosPage() {
         )}
 
         {assetsLoading ? (
-          <div role="status" aria-label="Carregando ativos" className="h-32 animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60" />
+          <div role="status" aria-label="Carregando ativos" className="h-32 skeleton" />
         ) : assetsUnavailable ? (
           <EmptyState
             icon={ChartLine}
