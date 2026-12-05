@@ -1,7 +1,23 @@
 'use client'
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { BellDot, CheckSquare, Landmark, Loader2, Minus, Pencil, Plus, SlidersHorizontal, Square, Trash2, TrendingUp, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  BellDot,
+  CheckSquare,
+  ChevronDown,
+  ChevronRight,
+  Landmark,
+  Loader2,
+  Minus,
+  Pencil,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Square,
+  Trash2,
+  TrendingUp,
+  X,
+} from 'lucide-react'
 import { AddInvestmentModal } from '@/components/AddInvestmentModal'
 import { SkeletonList } from '@/components/page-skeleton'
 import { Button } from '@/components/ui/button'
@@ -12,6 +28,9 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { useToast } from '@/components/ui/toast'
 import { Term } from '@/components/ui/term'
 import { usePortfolio, type Asset } from '@/context/PortfolioContext'
+import { CATEGORY_COLORS, type AssetCategory } from '@/lib/asset-classification'
+import { assetListView, categoryChips } from '@/lib/asset-list'
+import { categoryOf } from '@/lib/contribution-plan'
 import { formatBRL, formatDate, formatDateTime, formatPercent, plural } from '@/lib/format'
 import { parseDecimalInput } from '@/lib/parse-number'
 import { assetReturn } from '@/lib/portfolio-metrics'
@@ -30,19 +49,12 @@ const STEP_BUTTON_CLASS =
 // Soma de decimais em ponto flutuante gera 1.2000000000000002, que iria parar no banco e na tela.
 const roundQuantity = (value: number) => Math.round(value * 1e8) / 1e8
 
-const formatQuantity = (value: number) =>
-  value.toLocaleString('pt-BR', { maximumFractionDigits: 8, useGrouping: false })
+const formatQuantity = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 8, useGrouping: false })
 
 const assetLabel = (asset: Asset) => (isManualValueTicker(asset.ticker) ? asset.name : asset.ticker)
 
 /** Grava só no blur ou Enter: valores intermediários não vão ao banco, e vazio não significa zero. */
-function QuantityInput({
-  asset,
-  onCommit,
-}: {
-  asset: Asset
-  onCommit: (value: number) => Promise<boolean>
-}) {
+function QuantityInput({ asset, onCommit }: { asset: Asset; onCommit: (value: number) => Promise<boolean> }) {
   const [text, setText] = useState(() => formatQuantity(asset.quantity))
   const focused = useRef(false)
   const latestQuantity = useRef(asset.quantity)
@@ -129,14 +141,7 @@ function MoneyEditor({
   if (editing) {
     return (
       <div className="w-40">
-        <MoneyInput
-          aria-label={ariaLabel}
-          value={draft}
-          onValueChange={setDraft}
-          autoFocus
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-        />
+        <MoneyInput aria-label={ariaLabel} value={draft} onValueChange={setDraft} autoFocus onBlur={handleBlur} onKeyDown={handleKeyDown} />
       </div>
     )
   }
@@ -193,92 +198,126 @@ function GainValue({ asset }: { asset: Asset }) {
   )
 }
 
-function RowHeader({
+/**
+ * Uma linha por ativo: nome, quantidade, valor e ganho. Tocar abre os detalhes e a edição. No modo de
+ * seleção, tocar marca o ativo.
+ */
+function CompactRow({
   asset,
   title,
   subtitle,
-  isSelected,
+  newsCount = 0,
+  expanded,
+  onToggleExpand,
+  selecting = false,
+  isSelected = false,
   onToggleSelect,
-  onRemove,
+  children,
 }: {
   asset: Asset
   title: string
   subtitle: string
-  isSelected: boolean
-  onToggleSelect: () => void
-  onRemove: () => void
+  newsCount?: number
+  expanded: boolean
+  onToggleExpand: () => void
+  selecting?: boolean
+  isSelected?: boolean
+  onToggleSelect?: () => void
+  children: React.ReactNode
 }) {
-  const label = assetLabel(asset)
+  const value = asset.quantity * asset.price
+  const result = assetReturn(asset)
+  const open = expanded && !selecting
+  const bodyId = `ativo-${asset.ticker}-detalhes`
   return (
-    <div className="flex items-center justify-between gap-1 border-b border-slate-800/60 pb-1">
-      <div className="flex min-w-0 items-center gap-1">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={isSelected}
-          aria-label={`Selecionar ${label}`}
-          onClick={onToggleSelect}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800"
-        >
-          {isSelected ? (
-            <CheckSquare className="size-5 text-emerald-400" aria-hidden="true" />
-          ) : (
-            <Square className="size-5" aria-hidden="true" />
-          )}
-        </button>
-        <div className="min-w-0">
-          <p className="truncate text-base font-bold text-white">{title}</p>
-          <p className="truncate text-xs text-slate-400">{subtitle}</p>
-        </div>
-      </div>
+    <li
+      id={`ativo-${asset.ticker}`}
+      className={cn('scroll-mt-4 rounded-xl', open && 'bg-slate-950/60 ring-1 ring-emerald-500/30', isSelected && 'bg-emerald-500/[0.08]')}
+    >
       <button
         type="button"
-        onClick={onRemove}
-        aria-label={`Excluir ${label}`}
-        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-400"
+        {...(selecting
+          ? { role: 'checkbox', 'aria-checked': isSelected, onClick: onToggleSelect }
+          : { 'aria-expanded': open, 'aria-controls': bodyId, onClick: onToggleExpand })}
+        className="press flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left"
       >
-        <Trash2 className="size-4" aria-hidden="true" />
+        {selecting ? (
+          isSelected ? (
+            <CheckSquare className="size-5 shrink-0 text-emerald-400" aria-hidden="true" />
+          ) : (
+            <Square className="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+          )
+        ) : (
+          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[categoryOf(asset)] }} aria-hidden="true" />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-bold text-white">{title}</span>
+            {newsCount > 0 && (
+              <span className="size-2 shrink-0 rounded-full bg-amber-400">
+                <span className="sr-only">{newsCount === 1 ? ', novo comunicado' : `, ${newsCount} novos comunicados`}</span>
+              </span>
+            )}
+          </span>
+          <span className="block truncate text-xs text-slate-400">{subtitle}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-sm font-semibold text-white">{value > 0 ? formatBRL(value) : '—'}</span>
+          {result && (
+            <span
+              className={cn(
+                'block text-xs',
+                result.amount >= 0.005 ? 'text-emerald-400' : result.amount <= -0.005 ? 'text-rose-400' : 'text-slate-400',
+              )}
+            >
+              {formatPercent(result.pct, { signed: true })}
+            </span>
+          )}
+        </span>
+        {!selecting &&
+          (open ? (
+            <ChevronDown className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          ))}
       </button>
-    </div>
+      {open && (
+        <div id={bodyId} className="animate-in fade-in flex flex-col border-t border-slate-800 px-3 pt-1 pb-3 duration-200">
+          {children}
+        </div>
+      )}
+    </li>
   )
 }
 
-function ManualValueRow({
-  asset,
-  isSelected,
-  onToggleSelect,
-  onRemove,
-  onSaveValue,
-}: {
-  asset: Asset
-  isSelected: boolean
-  onToggleSelect: () => void
-  onRemove: () => void
-  onSaveValue: (value: number) => void
-}) {
+function RemoveButton({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <li className={cn('rounded-2xl border p-3', isSelected ? 'border-emerald-500/40 bg-emerald-500/[0.08]' : 'border-slate-800 bg-slate-900/60')}>
-      <RowHeader
-        asset={asset}
-        title={asset.name}
-        subtitle={asset.category ?? 'Não classificado'}
-        isSelected={isSelected}
-        onToggleSelect={onToggleSelect}
-        onRemove={onRemove}
-      />
-      <div className="pt-1">
-        <DataRow label="Valor atual">
-          <MoneyEditor
-            value={asset.price > 0 ? asset.price : null}
-            ariaLabel={`Valor atual de ${asset.name}`}
-            editLabel={`Editar valor de ${asset.name}`}
-            emptyLabel="Informe o valor"
-            onSave={onSaveValue}
-          />
-        </DataRow>
-        {asset.updatedAt && <p className="text-xs text-slate-400">Valor informado por você em {formatDate(asset.updatedAt)}</p>}
-      </div>
-    </li>
+    <button
+      type="button"
+      onClick={onRemove}
+      className="mt-1 flex min-h-11 cursor-pointer items-center gap-1.5 self-start rounded-lg px-1 text-sm text-rose-300 hover:bg-rose-500/10"
+    >
+      <Trash2 className="size-4" aria-hidden="true" />
+      Excluir<span className="sr-only"> {label}</span>
+    </button>
+  )
+}
+
+function ManualValueDetails({ asset, onRemove, onSaveValue }: { asset: Asset; onRemove: () => void; onSaveValue: (value: number) => void }) {
+  return (
+    <>
+      <DataRow label="Valor atual">
+        <MoneyEditor
+          value={asset.price > 0 ? asset.price : null}
+          ariaLabel={`Valor atual de ${asset.name}`}
+          editLabel={`Editar valor de ${asset.name}`}
+          emptyLabel="Informe o valor"
+          onSave={onSaveValue}
+        />
+      </DataRow>
+      {asset.updatedAt && <p className="text-xs text-slate-400">Valor informado por você em {formatDate(asset.updatedAt)}</p>}
+      <RemoveButton label={asset.name} onRemove={onRemove} />
+    </>
   )
 }
 
@@ -289,7 +328,7 @@ function AssetNewsBadge({ ticker, count }: { ticker: string; count: number }) {
     <button
       type="button"
       onClick={() => focusCompanyNews(ticker)}
-      className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-sm font-semibold text-amber-200 hover:bg-amber-500/15"
+      className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 self-start rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-sm font-semibold text-amber-200 hover:bg-amber-500/15"
     >
       <BellDot className="size-4" aria-hidden="true" />
       {count === 1 ? 'Novo comunicado' : `${count} novos comunicados`}
@@ -298,10 +337,8 @@ function AssetNewsBadge({ ticker, count }: { ticker: string; count: number }) {
   )
 }
 
-function ExchangeRow({
+function ExchangeDetails({
   asset,
-  isSelected,
-  onToggleSelect,
   onRemove,
   onDelta,
   onCommitQuantity,
@@ -310,8 +347,6 @@ function ExchangeRow({
 }: {
   asset: Asset
   newsCount?: number
-  isSelected: boolean
-  onToggleSelect: () => void
   onRemove: () => void
   onDelta: (delta: number) => void
   onCommitQuantity: (value: number) => Promise<boolean>
@@ -319,39 +354,28 @@ function ExchangeRow({
 }) {
   const { ticker } = asset
   return (
-    <li id={`ativo-${ticker}`} className={cn('scroll-mt-4 rounded-2xl border p-3', isSelected ? 'border-emerald-500/40 bg-emerald-500/[0.08]' : 'border-slate-800 bg-slate-900/60')}>
-      <RowHeader
-        asset={asset}
-        title={ticker}
-        subtitle={asset.name}
-        isSelected={isSelected}
-        onToggleSelect={onToggleSelect}
-        onRemove={onRemove}
-      />
-
+    <>
       <AssetNewsBadge ticker={ticker} count={newsCount} />
+      <DataRow label={<Term id="averagePrice">Preço médio</Term>}>
+        <MoneyEditor
+          value={asset.avgPrice}
+          ariaLabel={`Preço médio de ${ticker}`}
+          editLabel={`Editar preço médio de ${ticker}`}
+          emptyLabel="Informe seu preço médio"
+          onSave={onSaveAvgPrice}
+        />
+      </DataRow>
+      <DataRow label={<Term id="quote">Cotação</Term>}>
+        <span className="text-right font-semibold text-slate-200">
+          {asset.price > 0 && !asset.quoteMissing ? formatBRL(asset.price) : '—'}
+          {asset.quoteStale && <span className="block text-xs font-normal text-slate-400">Não atualizada</span>}
+        </span>
+      </DataRow>
+      <DataRow label={<Term id="gain">Ganho</Term>}>
+        <GainValue asset={asset} />
+      </DataRow>
 
-      <div className="pt-1">
-        <DataRow label={<Term id="averagePrice">Preço médio</Term>}>
-          <MoneyEditor
-            value={asset.avgPrice}
-            ariaLabel={`Preço médio de ${ticker}`}
-            editLabel={`Editar preço médio de ${ticker}`}
-            emptyLabel="Informe seu preço médio"
-            onSave={onSaveAvgPrice}
-          />
-        </DataRow>
-        <DataRow label={<Term id="quote">Cotação</Term>}>
-          <span className="text-right font-semibold text-slate-200">
-            {asset.price > 0 && !asset.quoteMissing ? formatBRL(asset.price) : '—'}
-            {asset.quoteStale && <span className="block text-xs font-normal text-slate-400">Não atualizada</span>}
-          </span>
-        </DataRow>
-        <DataRow label={<Term id="gain">Ganho</Term>}>
-          <GainValue asset={asset} />
-        </DataRow>
-      </div>
-
+      <p className="mt-1 text-xs text-slate-400">Quantidade de cotas</p>
       <div className="mt-1 flex items-center gap-1" role="group" aria-label={`Quantidade de ${ticker}`}>
         <button type="button" aria-label={`Diminuir 10 cotas de ${ticker}`} onClick={() => onDelta(-10)} className={STEP_BUTTON_CLASS}>
           -10
@@ -367,46 +391,96 @@ function ExchangeRow({
           +10
         </button>
       </div>
-
-      <div className="mt-1 flex min-h-11 items-center justify-between gap-3 text-sm">
-        <span className="text-slate-400">Valor atual</span>
-        <span className="font-bold text-emerald-400">{asset.price > 0 ? formatBRL(asset.quantity * asset.price) : '—'}</span>
-      </div>
-    </li>
+      <RemoveButton label={ticker} onRemove={onRemove} />
+    </>
   )
 }
 
-function ReadOnlyRow({ asset, newsCount = 0 }: { asset: Asset; newsCount?: number }) {
-  const hasShares = isExchangeTicker(asset.ticker)
-  const details = [asset.category, hasShares ? plural(asset.quantity, 'cota', 'cotas') : null].filter(Boolean).join(' · ')
+function ReadOnlyDetails({ asset, newsCount = 0 }: { asset: Asset; newsCount?: number }) {
   return (
-    <li className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">{asset.name}</p>
-          {details && <p className="truncate text-xs text-slate-400">{details}</p>}
-        </div>
-        <span className="shrink-0 text-sm font-semibold text-slate-200">{formatBRL(asset.quantity * asset.price)}</span>
-      </div>
+    <>
       {asset.avgPrice !== null && (
-        <div className="mt-1 flex items-center justify-between gap-3 text-xs">
-          <span className="text-slate-400">Ganho</span>
+        <DataRow label={<Term id="gain">Ganho</Term>}>
           <GainValue asset={asset} />
+        </DataRow>
+      )}
+      {asset.category && <p className="pt-2 text-xs text-slate-400">{asset.category}</p>}
+      {asset.updatedAt && <p className="pt-1 text-xs text-slate-400">Atualizado em {formatDateTime(asset.updatedAt)}</p>}
+      <AssetNewsBadge ticker={asset.ticker} count={newsCount} />
+    </>
+  )
+}
+
+/** Busca e filtro por tipo. Só aparecem quando a lista passa de 5 ativos. */
+function AssetListControls({
+  assets,
+  query,
+  onQueryChange,
+  category,
+  onCategoryChange,
+}: {
+  assets: Asset[]
+  query: string
+  onQueryChange: (query: string) => void
+  category: AssetCategory | null
+  onCategoryChange: (category: AssetCategory | null) => void
+}) {
+  const chips = categoryChips(assets)
+  const chipClass = (active: boolean) =>
+    cn(
+      'flex min-h-9 shrink-0 cursor-pointer items-center rounded-full border px-3 text-xs font-semibold',
+      active ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : 'border-slate-700 text-slate-300 hover:bg-slate-800',
+    )
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="relative block">
+        <span className="sr-only">Buscar ativo</span>
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+        <input
+          type="search"
+          autoComplete="off"
+          placeholder="Buscar ativo"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          className={cn(fieldControlClass, 'pl-9')}
+        />
+      </label>
+      {chips.length > 1 && (
+        <div role="group" aria-label="Filtrar por tipo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <button type="button" aria-pressed={category === null} onClick={() => onCategoryChange(null)} className={chipClass(category === null)}>
+            Todos {assets.length}
+          </button>
+          {chips.map((chip) => (
+            <button
+              key={chip.category}
+              type="button"
+              aria-pressed={category === chip.category}
+              onClick={() => onCategoryChange(category === chip.category ? null : chip.category)}
+              className={chipClass(category === chip.category)}
+            >
+              {chip.label} {chip.count}
+            </button>
+          ))}
         </div>
       )}
-      {asset.updatedAt && <p className="mt-1 text-xs text-slate-400">Atualizado em {formatDateTime(asset.updatedAt)}</p>}
-      <AssetNewsBadge ticker={asset.ticker} count={newsCount} />
-    </li>
+    </div>
   )
 }
 
 function LoadNotice({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-sm text-amber-200">
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-sm text-amber-200"
+    >
       <p className="min-w-0 flex-1 basis-52 py-2">
         Não foi possível carregar sua carteira agora. O que aparece aqui é a última versão salva neste aparelho.
       </p>
-      <button type="button" onClick={onRetry} className="h-11 shrink-0 cursor-pointer rounded-lg px-2 font-semibold text-emerald-400 hover:bg-slate-800">
+      <button
+        type="button"
+        onClick={onRetry}
+        className="h-11 shrink-0 cursor-pointer rounded-lg px-2 font-semibold text-emerald-400 hover:bg-slate-800"
+      >
         Tentar de novo
       </button>
     </div>
@@ -462,6 +536,43 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const clearingCost = useRef(new Set<string>())
+
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<AssetCategory | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const latestAssets = useRef(assets)
+  latestAssets.current = assets
+  const hasAssets = assets.length > 0
+  const view = useMemo(() => assetListView(assets, { query, category, showAll }), [assets, query, category, showAll])
+  const showControls = assets.length > 5
+
+  const pendingScroll = useRef<string | null>(null)
+  // Rola só depois que a lista completa foi desenhada com o ativo aberto.
+  useEffect(() => {
+    if (!pendingScroll.current) return
+    const element = document.getElementById(`ativo-${pendingScroll.current}`)
+    if (!element) return
+    pendingScroll.current = null
+    element.scrollIntoView({ block: 'start' })
+  })
+
+  // Links como /carteira#ativo-MXRF11 (Proventos, Fundos) abrem o ativo, mesmo fora dos 5 maiores.
+  useEffect(() => {
+    const openFromHash = () => {
+      const ticker = decodeURIComponent(window.location.hash.replace(/^#ativo-/, ''))
+      if (!window.location.hash.startsWith('#ativo-') || !latestAssets.current.some((asset) => asset.ticker === ticker)) return
+      setQuery('')
+      setCategory(null)
+      setShowAll(true)
+      setExpanded(ticker)
+      pendingScroll.current = ticker
+    }
+    openFromHash()
+    window.addEventListener('hashchange', openFromHash)
+    return () => window.removeEventListener('hashchange', openFromHash)
+  }, [hasAssets])
 
   // Um ativo pode sair por releitura do banco: a seleção nunca aponta para o que não existe.
   const selectedAssets = assets.filter((asset) => selectedTickers.includes(asset.ticker))
@@ -589,15 +700,11 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
 
     setBulkBusy(true)
     setBulkError(null)
-    const results = await Promise.all(
-      updates.map(async ({ asset, next }) => ({ asset, next, result: await updateQuantity(asset.ticker, next) })),
-    )
+    const results = await Promise.all(updates.map(async ({ asset, next }) => ({ asset, next, result: await updateQuantity(asset.ticker, next) })))
 
     const failed = results.filter((item) => !item.result.ok)
     const increased = results.filter((item) => item.result.ok && item.next > item.asset.quantity && item.asset.avgPrice !== null)
-    const costResults = await Promise.all(
-      increased.map(async ({ asset }) => ({ asset, result: await updateAvgPrice(asset.ticker, null) })),
-    )
+    const costResults = await Promise.all(increased.map(async ({ asset }) => ({ asset, result: await updateAvgPrice(asset.ticker, null) })))
     setBulkBusy(false)
 
     if (failed.length > 0) {
@@ -630,9 +737,7 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
   }
 
   const toggleSelect = (ticker: string) => {
-    setSelectedTickers((previous) =>
-      previous.includes(ticker) ? previous.filter((item) => item !== ticker) : [...previous, ticker],
-    )
+    setSelectedTickers((previous) => (previous.includes(ticker) ? previous.filter((item) => item !== ticker) : [...previous, ticker]))
   }
 
   const handleSelectAll = () => {
@@ -643,6 +748,42 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
   const isLoadingList = assets.length === 0 && !isSynced && !loadError
   const isEmpty = assets.length === 0 && isSynced
 
+  const toggleExpanded = (ticker: string) => setExpanded((current) => (current === ticker ? null : ticker))
+
+  const listSuffix = view.truncated && !query && !category ? ' · mostrando os 5 maiores' : ''
+
+  const listControls = showControls && (
+    <AssetListControls assets={assets} query={query} onQueryChange={setQuery} category={category} onCategoryChange={setCategory} />
+  )
+
+  const renderList = (renderRow: (asset: Asset) => React.ReactNode) => (
+    <>
+      {view.items.length === 0 ? (
+        <p className="rounded-xl border border-slate-800 px-3 py-4 text-center text-sm text-slate-400">Nenhum ativo encontrado.</p>
+      ) : (
+        <ul className="surface flex flex-col gap-0.5 p-1">{view.items.map(renderRow)}</ul>
+      )}
+      {view.truncated ? (
+        <Button type="button" variant="secondary" className="w-full" onClick={() => setShowAll(true)}>
+          Ver todos os {view.matches} ativos
+        </Button>
+      ) : (
+        showAll &&
+        showControls &&
+        !query &&
+        !category && (
+          <button
+            type="button"
+            onClick={() => setShowAll(false)}
+            className="min-h-11 cursor-pointer self-center text-sm font-medium text-slate-400 hover:text-white"
+          >
+            Mostrar só os 5 maiores
+          </button>
+        )
+      )}
+    </>
+  )
+
   if (readOnly) {
     return (
       <section aria-labelledby="carteira-ativos" className="flex flex-col gap-3">
@@ -652,7 +793,9 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
             Ativos da carteira
           </h2>
           {assets.length > 0 && (
-            <p className="text-sm text-slate-400">{plural(assets.length, 'ativo importado', 'ativos importados')} dos seus bancos</p>
+            <p className="text-sm text-slate-400">
+              {plural(assets.length, 'ativo importado', 'ativos importados')} dos seus bancos{listSuffix}
+            </p>
           )}
           {hasQuotedAssets && <QuotesNotice asOf={quotesAsOf} failed={quotesFailed} />}
         </div>
@@ -669,11 +812,25 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
           />
         )}
         {assets.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {assets.map((asset) => (
-              <ReadOnlyRow key={asset.ticker} asset={asset} newsCount={newsByTicker.get(asset.ticker.toUpperCase())} />
-            ))}
-          </ul>
+          <>
+            {listControls}
+            {renderList((asset) => {
+              const newsCount = newsByTicker.get(asset.ticker.toUpperCase())
+              return (
+                <CompactRow
+                  key={asset.ticker}
+                  asset={asset}
+                  title={asset.name}
+                  subtitle={isExchangeTicker(asset.ticker) ? plural(asset.quantity, 'cota', 'cotas') : (asset.category ?? 'Investimento')}
+                  newsCount={newsCount}
+                  expanded={expanded === asset.ticker}
+                  onToggleExpand={() => toggleExpanded(asset.ticker)}
+                >
+                  <ReadOnlyDetails asset={asset} newsCount={newsCount} />
+                </CompactRow>
+              )
+            })}
+          </>
         )}
       </section>
     )
@@ -686,7 +843,12 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
           <TrendingUp className="size-5 text-emerald-400" aria-hidden="true" />
           Ativos da carteira
         </h2>
-        {assets.length > 0 && <p className="text-sm text-slate-400">{plural(assets.length, 'ativo cadastrado', 'ativos cadastrados')}</p>}
+        {assets.length > 0 && (
+          <p className="text-sm text-slate-400">
+            {plural(assets.length, 'ativo cadastrado', 'ativos cadastrados')}
+            {listSuffix}
+          </p>
+        )}
         {hasQuotedAssets && <QuotesNotice asOf={quotesAsOf} failed={quotesFailed} />}
       </div>
 
@@ -702,11 +864,7 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
         />
       )}
 
-      <AddInvestmentModal
-        hideTrigger
-        open={addOpen}
-        onOpenChange={setAddOpen}
-      />
+      <AddInvestmentModal hideTrigger open={addOpen} onOpenChange={setAddOpen} />
 
       {assets.length > 0 && (
         <>
@@ -715,30 +873,58 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
             Adicionar investimento
           </Button>
 
-          <div className="flex items-center justify-between gap-2 text-sm">
+          {listControls}
+
+          {selecting ? (
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <button
+                type="button"
+                onClick={handleSelectAll}
+                className="flex h-11 cursor-pointer items-center gap-2 rounded-lg pr-2 font-medium text-slate-300 hover:bg-slate-800"
+              >
+                {selectedAssets.length === assets.length ? (
+                  <CheckSquare className="size-5 text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <Square className="size-5 text-slate-400" aria-hidden="true" />
+                )}
+                {selectedAssets.length === assets.length ? 'Desmarcar todos' : 'Selecionar todos'}
+              </button>
+              <span className="text-xs text-slate-400">
+                {selectedAssets.length} de {assets.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelecting(false)
+                  setSelectedTickers([])
+                  setIsBulkPanelOpen(false)
+                }}
+                className="h-11 cursor-pointer rounded-lg px-2 font-semibold text-emerald-400 hover:bg-slate-800"
+              >
+                Concluir
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={handleSelectAll}
-              className="flex h-11 cursor-pointer items-center gap-2 rounded-lg pr-2 font-medium text-slate-300 hover:bg-slate-800"
+              onClick={() => setSelecting(true)}
+              className="flex h-11 cursor-pointer items-center gap-2 self-end rounded-lg px-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
             >
-              {selectedAssets.length === assets.length ? (
-                <CheckSquare className="size-5 text-emerald-400" aria-hidden="true" />
-              ) : (
-                <Square className="size-5 text-slate-400" aria-hidden="true" />
-              )}
-              {selectedAssets.length === assets.length ? 'Desmarcar todos' : 'Selecionar todos'}
+              <CheckSquare className="size-4 text-slate-400" aria-hidden="true" />
+              Selecionar vários
             </button>
-            {selectedAssets.length > 0 && (
-              <span className="text-xs text-slate-400">
-                {selectedAssets.length} de {assets.length} selecionados
-              </span>
-            )}
-          </div>
+          )}
 
           {selectedAssets.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2">
               {adjustableAssets.length > 0 && (
-                <Button type="button" variant="secondary" onClick={() => setIsBulkPanelOpen((open) => !open)} aria-expanded={isBulkPanelOpen} className="flex-1">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsBulkPanelOpen((open) => !open)}
+                  aria-expanded={isBulkPanelOpen}
+                  className="flex-1"
+                >
                   <SlidersHorizontal aria-hidden="true" />
                   Ajustar quantidade
                 </Button>
@@ -812,33 +998,45 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
             </div>
           )}
 
-          <ul className="flex flex-col gap-3">
-            {assets.map((asset) => {
-              const isSelected = selectedTickers.includes(asset.ticker)
-              const shared = {
-                asset,
-                isSelected,
-                onToggleSelect: () => toggleSelect(asset.ticker),
-                onRemove: () => promptDelete([asset]),
-              }
-              return isManualValueTicker(asset.ticker) ? (
-                <ManualValueRow
-                  key={asset.ticker}
-                  {...shared}
-                  onSaveValue={(value) => void handleSaveManualValue(asset, value)}
-                />
-              ) : (
-                <ExchangeRow
-                  key={asset.ticker}
-                  {...shared}
-                  newsCount={newsByTicker.get(asset.ticker.toUpperCase())}
-                  onDelta={(delta) => handleDelta(asset, delta)}
-                  onCommitQuantity={(value) => handleCommitQuantity(asset, value)}
-                  onSaveAvgPrice={(value) => void handleSaveAvgPrice(asset, value)}
-                />
-              )
-            })}
-          </ul>
+          {renderList((asset) => {
+            const newsCount = newsByTicker.get(asset.ticker.toUpperCase())
+            const manual = isManualValueTicker(asset.ticker)
+            return (
+              <CompactRow
+                key={asset.ticker}
+                asset={asset}
+                title={manual ? asset.name : asset.ticker}
+                subtitle={
+                  manual
+                    ? (asset.category ?? 'Não classificado')
+                    : [plural(asset.quantity, 'cota', 'cotas'), asset.name !== asset.ticker ? asset.name : null].filter(Boolean).join(' · ')
+                }
+                newsCount={newsCount}
+                expanded={expanded === asset.ticker}
+                onToggleExpand={() => toggleExpanded(asset.ticker)}
+                selecting={selecting}
+                isSelected={selectedTickers.includes(asset.ticker)}
+                onToggleSelect={() => toggleSelect(asset.ticker)}
+              >
+                {manual ? (
+                  <ManualValueDetails
+                    asset={asset}
+                    onRemove={() => promptDelete([asset])}
+                    onSaveValue={(value) => void handleSaveManualValue(asset, value)}
+                  />
+                ) : (
+                  <ExchangeDetails
+                    asset={asset}
+                    newsCount={newsCount}
+                    onRemove={() => promptDelete([asset])}
+                    onDelta={(delta) => handleDelta(asset, delta)}
+                    onCommitQuantity={(value) => handleCommitQuantity(asset, value)}
+                    onSaveAvgPrice={(value) => void handleSaveAvgPrice(asset, value)}
+                  />
+                )}
+              </CompactRow>
+            )
+          })}
         </>
       )}
 
