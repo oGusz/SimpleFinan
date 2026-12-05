@@ -296,6 +296,7 @@ export default function Page() {
               limit={3}
               title={`Contas de ${monthName}`}
               headerSlot={<MonthSelector currentDate={currentDate} onChangeDate={setCurrentDate} />}
+              calendarMonth={{ year, month }}
             />
           </section>
 
