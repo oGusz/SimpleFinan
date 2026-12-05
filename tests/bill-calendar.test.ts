@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { billDayStatus, buildMonthGrid, summarizeByDay } from '@/lib/bill-calendar'
 import { billIconKey } from '@/lib/bill-icons'
-import { BRAND_DOMAINS, billBrandDomain } from '@/lib/bill-brands'
+import { BRAND_DOMAINS, billBrandDomain, brandMonogram } from '@/lib/bill-brands'
 
 describe('buildMonthGrid', () => {
   it('começa no domingo e completa a última semana', () => {
@@ -146,5 +146,12 @@ describe('summarizeByDay com logos', () => {
       '2026-12-05',
     )
     expect(days.get('2026-12-05')).toMatchObject({ status: 'attention', brand: 'spotify.com' })
+  })
+})
+
+describe('brandMonogram', () => {
+  it('a Vivo usa selo próprio, nítido; as demais usam imagem', () => {
+    expect(brandMonogram('vivo.com.br')).toMatchObject({ text: 'vivo' })
+    expect(brandMonogram('ifood.com.br')).toBeNull()
   })
 })

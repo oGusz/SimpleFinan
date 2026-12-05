@@ -28,7 +28,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { billBrandDomain, brandLogoUrl } from '@/lib/bill-brands'
+import { billBrandDomain, brandLogoUrl, brandMonogram } from '@/lib/bill-brands'
 import { billIconKey, type BillIconKey } from '@/lib/bill-icons'
 
 const ICONS: Record<BillIconKey, LucideIcon> = {
@@ -65,28 +65,55 @@ const failedLogos = new Set<string>()
 
 interface BrandLogoProps {
   domain: string
-  /** Classes da imagem (tamanho, borda, cor do anel). */
+  /** Classes do círculo (tamanho, anel, opacidade). */
   className?: string
   fallback: ReactNode
 }
 
+// Todo logo ocupa a mesma área no centro do círculo: logos que vêm sem margem não parecem maiores.
+const CIRCLE = 'flex shrink-0 items-center justify-center overflow-hidden rounded-full'
+
 export function BrandLogo({ domain, className, fallback }: BrandLogoProps) {
   const [failed, setFailed] = useState(() => failedLogos.has(domain))
+  const monogram = brandMonogram(domain)
+
+  if (monogram) {
+    return (
+      <span aria-hidden="true" className={`${CIRCLE} ${className ?? ''}`} style={{ background: monogram.background }}>
+        <svg viewBox="0 0 40 40" className="size-full">
+          <text
+            x="20"
+            y="20"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={monogram.text.length > 2 ? 13 : 16}
+            fontWeight={800}
+            fill={monogram.color}
+            fontFamily="inherit"
+          >
+            {monogram.text}
+          </text>
+        </svg>
+      </span>
+    )
+  }
+
   if (failed) return <>{fallback}</>
   return (
-    <img
-      src={brandLogoUrl(domain)}
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      onError={() => {
-        failedLogos.add(domain)
-        setFailed(true)
-      }}
-      className={`shrink-0 bg-white object-cover ${className ?? ''}`}
-    />
+    <span aria-hidden="true" className={`${CIRCLE} bg-white ${className ?? ''}`}>
+      <img
+        src={brandLogoUrl(domain)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={() => {
+          failedLogos.add(domain)
+          setFailed(true)
+        }}
+        className="size-[64%] rounded-[18%] object-contain"
+      />
+    </span>
   )
 }
 

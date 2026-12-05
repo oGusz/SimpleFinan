@@ -16,7 +16,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'imag
 function upstreamUrl(domain: string) {
   const token = process.env.LOGO_DEV_TOKEN
   if (token) {
-    return `https://img.logo.dev/${logoDevPath(domain)}?token=${encodeURIComponent(token)}&size=96&retina=true&format=png&fallback=404`
+    return `https://img.logo.dev/${logoDevPath(domain)}?token=${encodeURIComponent(token)}&size=96&retina=true&format=png&trimpad=0&fallback=404`
   }
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`
 }
