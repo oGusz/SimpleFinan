@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import useSWR from 'swr'
 import { ArrowRight, Compass, Wallet } from 'lucide-react'
 import { getGoals } from '@/app/actions/finance'
@@ -8,6 +8,7 @@ import { InvestmentDisclaimer } from '@/components/investment-disclaimer'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field, fieldControlClass } from '@/components/ui/field'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Term } from '@/components/ui/term'
 import { useToast } from '@/components/ui/toast'
 import { UNAVAILABLE_ERROR, usePortfolio, type Asset } from '@/context/PortfolioContext'
 import { ASSET_CATEGORIES, CATEGORY_COLORS, type AssetCategory } from '@/lib/asset-classification'
@@ -131,7 +132,7 @@ function useMarketRates(assets: Asset[], total: number, income: number) {
 // ---------------------------------------------------------------------------------------------
 // Pedaços de tela
 
-function Metric({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: string }) {
+function Metric({ label, value, note, tone }: { label: ReactNode; value: string; note?: string; tone?: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-slate-400">{label}</dt>
@@ -309,7 +310,7 @@ function ClassTargetsEditor({
     <details className="rounded-lg border border-slate-800">
       <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-slate-200">Definir minha divisão</summary>
       <div className="flex flex-col gap-3 px-3 pb-3">
-        <p className="text-xs text-slate-400">Quanto você quer em cada classe, somando 100%. Fica salvo neste aparelho.</p>
+        <p className="text-xs text-slate-400">Quanto você quer em cada tipo de investimento, somando 100%. Fica salvo neste aparelho.</p>
         <ul className="flex flex-col divide-y divide-slate-800">
           {categories.map((category) => {
             const shares = byClass(category)
@@ -353,7 +354,7 @@ function ClassTargetsEditor({
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-1 text-xs text-slate-400">Preencha todos para valer; vazio divide por igual.</p>
+                    <p className="mt-1 text-xs text-slate-400">Preencha todos os ativos para valer. Se deixar vazio, o valor é dividido por igual.</p>
                   </details>
                 )}
               </li>
@@ -451,15 +452,22 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
           <Compass className="size-5 text-emerald-400" aria-hidden="true" />
           Plano de aporte
         </h2>
-        <p className="text-sm text-slate-400">Onde você está, onde pode chegar e como dividir o dinheiro deste mês.</p>
+        <p className="text-sm text-slate-400">Em três passos: o que você tem hoje, quanto pode ter no futuro e como dividir o dinheiro novo deste mês.</p>
       </div>
 
       {/* 1. Onde estou */}
       <div className="flex flex-col gap-3">
-        <StepTitle step={1} title="Onde estou" subtitle="Sua carteira hoje e nos últimos 12 meses" />
+        <StepTitle step={1} title="Onde estou" subtitle="O que você tem hoje e quanto rendeu em 12 meses" />
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <Metric label="Patrimônio" value={formatBRL(allocation.total)} />
-          <Metric label="Renda passiva por mês" value={income > 0 ? formatBRL(income) : 'Sem proventos'} note={income > 0 ? 'média dos últimos 12 meses' : undefined} />
+          <Metric label={<Term id="equity">Patrimônio</Term>} value={formatBRL(allocation.total)} />
+          <Metric
+            label={
+              <Term id="passiveIncome" align="end">
+                Renda passiva por mês
+              </Term>
+            }
+            value={income > 0 ? formatBRL(income) : 'Sem proventos'} note={income > 0 ? 'média dos últimos 12 meses' : undefined}
+          />
         </dl>
 
         <div aria-hidden="true" className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-950">
@@ -482,15 +490,23 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
           (rates.cdi !== null || rates.portfolioPrice !== null) && (
             <dl className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
               {[
-                { label: 'Sua carteira', value: rates.portfolioPrice, note: 'só preço' },
-                { label: 'CDI', value: rates.cdi },
-                { label: 'IPCA', value: rates.ipca },
-                { label: 'IFIX', value: rates.ifix },
+                { label: 'Sua carteira', value: rates.portfolioPrice, note: 'só a variação do preço' },
+                { label: 'CDI', value: rates.cdi, term: 'cdi' as const },
+                { label: 'IPCA', value: rates.ipca, term: 'ipca' as const },
+                { label: 'IFIX', value: rates.ifix, term: 'ifix' as const },
               ]
                 .filter((item) => item.value !== null)
                 .map((item) => (
                   <div key={item.label} className="rounded-lg bg-slate-950/60 px-3 py-2">
-                    <dt className="text-xs text-slate-400">{item.label} 12m</dt>
+                    <dt className="text-xs text-slate-400">
+                      {'term' in item && item.term ? (
+                        <Term id={item.term} align={item.term === 'ifix' ? 'end' : 'start'}>
+                          {item.label} 12m
+                        </Term>
+                      ) : (
+                        `${item.label} 12m`
+                      )}
+                    </dt>
                     <dd className={cn('text-sm font-bold', (item.value ?? 0) < 0 ? 'text-rose-400' : 'text-white')}>
                       {formatPercent(item.value, { signed: true })}
                     </dd>
@@ -506,16 +522,16 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
             {allocation.topAsset && allocation.topAsset.percent >= 25
               ? `${allocation.topAsset.ticker} é ${formatPercent(allocation.topAsset.percent, { digits: 0 })} da carteira.`
               : `${topClass.category} é ${formatPercent(topClass.percent, { digits: 0 })} da carteira.`}{' '}
-            Vale conferir se essa concentração é o que você quer.
+            Muito dinheiro em um lugar só aumenta o risco; vale conferir se é o que você quer.
           </p>
         ) : null}
       </div>
 
       {/* 2. Onde chego */}
       <div className="flex flex-col gap-3 border-t border-slate-800 pt-4">
-        <StepTitle step={2} title="Onde chego" subtitle="Cenários com índices reais, sem você chutar taxa" />
+        <StepTitle step={2} title="Onde chego" subtitle="Quanto você pode ter se o dinheiro render como rendeu no último ano" />
         <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-          <Field label="Aporte por mês">
+          <Field label="Aporte por mês" hint="Dinheiro novo que você coloca todo mês.">
             {({ id, describedBy }) => <MoneyInput id={id} aria-describedby={describedBy} value={monthly} onValueChange={setMonthly} />}
           </Field>
           <Field label="Renda passiva que quero" hint={storedIncome === null && incomeGoal ? `Da sua meta ${incomeGoal.title}.` : undefined}>
@@ -593,8 +609,9 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
             })()}
 
             <p className="text-xs text-slate-400">
-              Cenários pelo IPCA e pelo CDI dos últimos 12 meses e pela sua carteira (preço + proventos, limitado entre -10% e 25% ao ano).
-              Proventos reinvestidos; sem impostos e sem inflação descontada.
+              Cada linha supõe que o dinheiro rende, todo ano, o mesmo que a inflação (IPCA), o CDI ou a sua carteira renderam nos últimos 12
+              meses. A da sua carteira soma preço e proventos e fica entre -10% e 25% ao ano. Considera que os proventos são reinvestidos e não
+              desconta impostos nem inflação. É uma estimativa, não uma promessa.
             </p>
           </>
         )}
@@ -602,7 +619,7 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
 
       {/* 3. O aporte deste mês */}
       <div className="flex flex-col gap-3 border-t border-slate-800 pt-4">
-        <StepTitle step={3} title="O aporte deste mês" subtitle="Dividido pela regra que você define" />
+        <StepTitle step={3} title="O aporte deste mês" subtitle="Quanto colocar em cada tipo de investimento para chegar na divisão que você quer" />
         <Field label="Quanto vai aportar agora?" hint={amountOverride === null && monthly ? 'Usando o aporte por mês acima.' : undefined}>
           {({ id, describedBy }) => (
             <MoneyInput id={id} aria-describedby={describedBy} value={amount ?? null} onValueChange={setAmountOverride} />
@@ -615,7 +632,7 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
           ) : targetsStatus.mode === 'invalid' ? (
             <span className="text-amber-300">Sua divisão soma {formatPercent(targetsStatus.sum)}. Ajuste para 100% para ver o cálculo.</span>
           ) : (
-            'Mantendo a divisão atual da carteira. Defina a sua para mudar o rumo.'
+            'Por enquanto, mantém a divisão que sua carteira já tem. Em "Definir minha divisão" você escolhe outra.'
           )}
         </p>
 
@@ -648,7 +665,7 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
                       <p className="text-xs text-slate-400">
                         {item.category === 'Renda fixa' || item.category === 'Previdência'
                           ? 'Valor em reais para você aplicar onde preferir.'
-                          : 'Você ainda não tem ativos desta classe na carteira: escolha onde aplicar.'}
+                          : 'Você ainda não tem investimentos deste tipo: escolha onde aplicar.'}
                       </p>
                     ) : (
                       <ul className="flex flex-col gap-1">

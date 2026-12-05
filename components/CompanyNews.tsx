@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Crown, ExternalLink, Newspaper, X } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
+import { Term } from '@/components/ui/term'
 import { todayInBrazil } from '@/lib/finance-insights'
 import { formatDate, plural } from '@/lib/format'
 import { isoDaysBefore, NEWS_CATEGORY_LABELS, type NewsItem } from '@/lib/news'
@@ -144,8 +145,11 @@ export function CompanyNews() {
           </h2>
           <p className="text-xs text-slate-400">
             {scope === 'mine'
-              ? 'Fatos relevantes, avisos de proventos e comunicados das suas ações nos últimos 90 dias.'
-              : 'Fatos relevantes de todas as empresas da bolsa nos últimos 7 dias.'}
+              ? 'O que as empresas das suas ações publicaram nos últimos 90 dias: notícias importantes, pagamentos de proventos e outros avisos.'
+              : 'Notícias importantes de todas as empresas da bolsa nos últimos 7 dias.'}{' '}
+            <Term id="factRelevant">
+              <span>O que é fato relevante?</span>
+            </Term>
           </p>
         </div>
       </div>
@@ -212,7 +216,7 @@ export function CompanyNews() {
       {noExchangeAssets ? (
         <p className="text-sm text-slate-300">
           Adicione ações da bolsa para acompanhar os comunicados dessas empresas. Fundos imobiliários não publicam nesta base
-          da CVM: os dados deles estão no Painel de FIIs.
+          da CVM: os números deles estão em "Seus FIIs".
         </p>
       ) : loading ? (
         <ul aria-busy="true" className="space-y-2">
@@ -273,8 +277,8 @@ export function CompanyNews() {
       )}
 
       <p className="text-xs text-slate-400">
-        Fonte: CVM, dados abertos, atualizados uma vez por dia. O SimpleFinan mostra o assunto e o link do documento
-        original, sem resumo nem opinião.
+        Fonte: CVM (órgão que fiscaliza a bolsa), atualizado uma vez por dia. O SimpleFinan mostra o assunto e o link do
+        documento original, sem resumo nem opinião.
       </p>
     </section>
   )
