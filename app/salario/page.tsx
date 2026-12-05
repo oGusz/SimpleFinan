@@ -24,9 +24,6 @@ import {
 import { plural } from '@/lib/format'
 import { SALARY_PLAN_KEY } from '@/lib/salary-plan'
 import {
-  DEFAULT_PAY_FIRST_PERCENT,
-  MAX_PAY_FIRST_PERCENT,
-  MIN_PAY_FIRST_PERCENT,
   type AlertLevel,
   type ClassifiedBill,
   type SalaryPlan,
@@ -111,7 +108,6 @@ function ProfileForm({ profile, onSaved, onCancel }: { profile?: SalaryProfile; 
   const [salary, setSalary] = useState<number | null>(profile?.salary ?? null)
   const [extra, setExtra] = useState<number | null>(profile?.extraIncome || null)
   const [payday, setPayday] = useState(profile?.payday ? String(profile.payday) : '')
-  const [payFirst, setPayFirst] = useState(String(profile?.payFirstPercent ?? DEFAULT_PAY_FIRST_PERCENT))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -127,7 +123,6 @@ function ProfileForm({ profile, onSaved, onCancel }: { profile?: SalaryProfile; 
       salary,
       extraIncome: extra ?? 0,
       payday: payday ? Number(payday) : null,
-      payFirstPercent: Number(payFirst),
     })
     setSaving(false)
     if (!result.success) {
@@ -148,40 +143,21 @@ function ProfileForm({ profile, onSaved, onCancel }: { profile?: SalaryProfile; 
       <Field label="Renda extra por mês (opcional)" hint="Freela, aluguel recebido, pensão. Deixe vazio se não tiver.">
         {({ id, describedBy }) => <MoneyInput id={id} aria-describedby={describedBy} value={extra} onValueChange={setExtra} />}
       </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Dia do pagamento" hint="Opcional">
-          {({ id, describedBy }) => (
-            <input
-              id={id}
-              aria-describedby={describedBy}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={31}
-              value={payday}
-              onChange={(event) => setPayday(event.target.value.slice(0, 2))}
-              className={fieldControlClass}
-            />
-          )}
-        </Field>
-        <Field label="Pague-se primeiro" hint={`De ${MIN_PAY_FIRST_PERCENT}% a ${MAX_PAY_FIRST_PERCENT}%`}>
-          {({ id, describedBy }) => (
-            <select
-              id={id}
-              aria-describedby={describedBy}
-              value={payFirst}
-              onChange={(event) => setPayFirst(event.target.value)}
-              className={fieldControlClass}
-            >
-              {[5, 10, 15, 20, 25, 30, 40, 50].map((value) => (
-                <option key={value} value={value}>
-                  {value}% do salário
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      </div>
+      <Field label="Dia do pagamento (opcional)" hint="Com ele, o app mostra quanto dá para gastar por dia até o próximo salário.">
+        {({ id, describedBy }) => (
+          <input
+            id={id}
+            aria-describedby={describedBy}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={31}
+            value={payday}
+            onChange={(event) => setPayday(event.target.value.slice(0, 2))}
+            className={fieldControlClass}
+          />
+        )}
+      </Field>
       <p className="flex items-start gap-2 text-xs text-slate-400">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden="true" />
         O valor é cifrado antes de ir para o banco e aparece oculto na tela até você pedir para mostrar.
@@ -294,14 +270,39 @@ function AlertRow({ level, title, detail }: { level: AlertLevel; title: string; 
 }
 
 function StrategiesCard({ plan, onChange }: { plan: SalaryPlan; onChange: () => void }) {
+  // A sugerida vem primeiro; as outras seguem a ordem de quanto guardam.
+  const ordered = [...plan.strategies].sort((a, b) =>
+    a.id === plan.recommended ? -1 : b.id === plan.recommended ? 1 : b.savingsTarget - a.savingsTarget,
+  )
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="estrategias-titulo">
+      <div className="px-1">
+        <h2 id="estrategias-titulo" className="font-semibold text-white">
+          5 estratégias para o seu salário
+        </h2>
+        <p className="text-xs text-slate-400">
+          Cada uma aplicada à sua renda e às contas deste mês. Compare e escolha a que faz sentido para você.
+        </p>
+      </div>
+      {ordered.map((strategy, index) => (
+        <motion.div key={strategy.id} {...fadeIn(index)}>
+          <StrategyCard strategy={strategy} plan={plan} onChange={onChange} />
+        </motion.div>
+      ))}
+    </section>
+  )
+}
+
+function StrategyCard({ strategy, plan, onChange }: { strategy: StrategyResult; plan: SalaryPlan; onChange: () => void }) {
   const { toast } = useToast()
-  const [selected, setSelected] = useState<StrategyId>(plan.active)
   const [saving, setSaving] = useState(false)
-  const strategy = plan.strategies.find((item) => item.id === selected) as StrategyResult
+  const recommended = strategy.id === plan.recommended
+  const inUse = strategy.id === plan.active
 
   const choose = async () => {
     setSaving(true)
-    const result = await setSalaryStrategy(selected)
+    const result = await setSalaryStrategy(strategy.id)
     setSaving(false)
     if (!result.success) {
       toast({ message: result.error, kind: 'error' })
@@ -311,68 +312,58 @@ function StrategiesCard({ plan, onChange }: { plan: SalaryPlan; onChange: () => 
     onChange()
   }
 
+  const status = strategy.id === 'base-zero'
+    ? strategy.fits
+      ? { text: 'Todo o salário tem destino', className: 'text-emerald-400' }
+      : { text: 'As contas e metas passam do salário', className: 'text-amber-300' }
+    : strategy.fits
+      ? { text: 'Cabe nos seus gastos de hoje', className: 'text-emerald-400' }
+      : { text: 'Seus gastos passam do limite', className: 'text-amber-300' }
+
   return (
-    <section className={`${CARD_CLASS} flex flex-col gap-4`}>
-      <div>
-        <h2 className="font-semibold text-white">Estratégias para o seu salário</h2>
-        <p className="text-xs text-slate-400">Compare como cada uma dividiria a sua renda com as contas de agora.</p>
-      </div>
-
-      <div role="tablist" aria-label="Estratégias" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {plan.strategies.map((item) => {
-          const active = item.id === selected
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSelected(item.id)}
-              className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors ${
-                active ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300' : 'border-slate-700 text-slate-300'
-              }`}
-            >
-              {item.id === plan.recommended && <Sparkles className="size-3.5" aria-label="Sugerida" />}
-              {item.name}
-            </button>
-          )
-        })}
-      </div>
-
-      <motion.div key={strategy.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex flex-col gap-3">
-        <div className="space-y-1">
-          <p className="text-sm text-slate-300">{strategy.description}</p>
-          <p className={`text-xs font-medium ${strategy.fits ? 'text-emerald-400' : 'text-amber-300'}`}>
-            {strategy.id === plan.recommended
-              ? 'Sugerida para você: é a que mais guarda entre as que cabem nos seus gastos.'
-              : strategy.fits
-                ? 'Cabe nos seus gastos de hoje.'
-                : 'Seus gastos de hoje passam do limite desta estratégia.'}
-          </p>
+    <article
+      className={`${CARD_CLASS} flex flex-col gap-3 ${recommended ? 'border-emerald-500/50 bg-emerald-500/5' : ''}`}
+      aria-label={strategy.name}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-white">{strategy.name}</h3>
+        <div className="flex flex-wrap gap-1.5">
+          {recommended && (
+            <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
+              <Sparkles className="size-3" aria-hidden="true" />
+              Sugerida
+            </span>
+          )}
+          {inUse && (
+            <span className="rounded-full bg-slate-700/60 px-2 py-0.5 text-xs font-medium text-slate-200">Em uso</span>
+          )}
         </div>
+      </header>
 
-        <ul className="flex flex-col gap-3">
-          {strategy.buckets.map((item) => (
-            <BucketRow key={item.label} bucket={item} />
-          ))}
-        </ul>
+      <p className="text-sm text-slate-300">{strategy.description}</p>
+      <p className={`text-xs font-medium ${status.className}`}>
+        {status.text}
+        {recommended && strategy.id !== 'base-zero' && '. É a que mais guarda entre as que cabem.'}
+      </p>
 
-        {strategy.savingsTarget > 0 && (
-          <p className="text-xs text-slate-400">
-            Por esta estratégia, você guardaria <Money value={strategy.savingsTarget} className="font-semibold text-slate-200" /> por
-            mês.
-          </p>
-        )}
+      <ul className="flex flex-col gap-3">
+        {strategy.buckets.map((item) => (
+          <BucketRow key={item.label} bucket={item} />
+        ))}
+      </ul>
 
-        {selected !== plan.active ? (
-          <Button type="button" onClick={choose} disabled={saving} className="w-full">
-            {saving ? 'Salvando...' : `Usar a ${strategy.name}`}
-          </Button>
-        ) : (
-          <p className="text-center text-xs text-slate-400">Os alertas acima seguem esta estratégia.</p>
-        )}
-      </motion.div>
-    </section>
+      {strategy.savingsTarget > 0 && (
+        <p className="text-xs text-slate-400">
+          Você guardaria <Money value={strategy.savingsTarget} className="font-semibold text-slate-200" /> por mês.
+        </p>
+      )}
+
+      {!inUse && (
+        <Button type="button" variant="outline" onClick={choose} disabled={saving} className="w-full">
+          {saving ? 'Salvando...' : `Usar a ${strategy.name}`}
+        </Button>
+      )}
+    </article>
   )
 }
 
