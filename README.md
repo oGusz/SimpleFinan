@@ -9,7 +9,7 @@ Aplicação de finanças pessoais para organizar contas, acompanhar metas e visu
 - **Painel financeiro:** consulta de contas por mês, resumo de valores pagos e pendentes, histórico de despesas e próximos vencimentos.
 - **Contas:** cadastro de contas, indicação de recorrência e atualização do status de pagamento.
 - **Metas financeiras:** criação de objetivos, acompanhamento do valor acumulado e registro de novos aportes.
-- **Carteira de investimentos:** inclusão e edição de ativos, visualização da alocação, simulador de projeções e calculadora de rebalanceamento com as metas informadas pelo usuário.
+- **Carteira de investimentos:** inclusão e edição de ativos, visualização da alocação, e plano de aporte (cenários com CDI, IPCA e a própria carteira, e divisão do aporte pelos percentuais que o usuário define).
 - **Cotações:** consulta de preços por rotas de API, com a data da última atualização.
 - **Open Finance (Premium):** conexão com instituições pelo Pluggy para importar saldos, extrato, faturas de cartão e investimentos.
 - **Autenticação e dados:** Supabase Auth e acesso às tabelas do Supabase por meio de Server Actions.

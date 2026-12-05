@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { ChevronRight, Target, Trophy } from 'lucide-react'
 import { PageSkeleton } from '@/components/page-skeleton'
 import PortfolioManager from '@/components/PortfolioManager'
-import { RebalanceWidget } from '@/components/RebalanceWidget'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -16,16 +15,13 @@ import { usePortfolio } from '@/context/PortfolioContext'
 import { formatBRL, formatPercent } from '@/lib/format'
 import { totalValue } from '@/lib/portfolio-metrics'
 
-// O gráfico do simulador é o maior peso da tela e fica no fim dela.
-const FutureProjectionSimulator = dynamic(
-  () => import('@/components/FutureProjectionSimulator').then((module) => module.FutureProjectionSimulator),
-  {
-    ssr: false,
-    loading: () => (
-      <div role="status" aria-label="Carregando simulador" className="h-96 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
-    ),
-  },
-)
+// O plano busca índices e fica no fim da tela: carrega à parte para não atrasar a lista de ativos.
+const ContributionPlan = dynamic(() => import('@/components/ContributionPlan').then((module) => module.ContributionPlan), {
+  ssr: false,
+  loading: () => (
+    <div role="status" aria-label="Carregando plano de aporte" className="h-96 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+  ),
+})
 
 const CARD_CLASS = 'rounded-2xl border border-slate-800 bg-slate-900/60 p-4'
 
@@ -146,10 +142,7 @@ export default function CarteiraPage() {
       <PortfolioManager readOnly={isOpenFinance} />
 
       {assets.length > 0 && (
-        <>
-          <RebalanceWidget assets={assets} />
-          <FutureProjectionSimulator assets={assets} />
-        </>
+        <ContributionPlan assets={assets} />
       )}
 
       <nav aria-label="Mais sobre a carteira" className="flex flex-col divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900/60 px-4">
