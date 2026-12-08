@@ -14,6 +14,8 @@ import { todayInBrazil } from '@/lib/finance-insights'
 import { formatBRL, formatDate, formatPercent, plural } from '@/lib/format'
 import { GOAL_CATEGORIES, isIncomeGoal, normalizeGoalCategory } from '@/lib/goal-categories'
 import { refreshGamification } from '@/components/gamification-data'
+import { GoalTree } from '@/components/goals/GoalTree'
+import { goalStyleOf, TREE_STAGES, treeStageOf } from '@/lib/goal-style'
 
 const SAVE_FAILED = 'Não foi possível salvar. Verifique a conexão e tente de novo.'
 const DELETE_FAILED = 'Não foi possível excluir a meta. Verifique a conexão e tente de novo.'
@@ -74,6 +76,7 @@ function GoalItem({
   const percentage = isCompleted ? 100 : progressOf(current, target)
   const categoryId = normalizeGoalCategory(goal.category)
   const category = GOAL_CATEGORIES.find((item) => item.id === categoryId)
+  const style = goalStyleOf(goal)
 
   const contribution = Number(goal.monthly_contribution || 0)
   let estimate = 'Sem aporte previsto'
@@ -111,12 +114,23 @@ function GoalItem({
   return (
     <div className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0">
       <div className="flex min-h-11 items-center justify-between gap-2">
-        <div className="min-w-0">
+        <span
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: `${style.hex}1A` }}
+        >
+          <GoalTree percent={percentage} color={style.hex} className="size-10" />
+        </span>
+        <div className="min-w-0 flex-1">
           <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-slate-200">
             <span className="min-w-0 break-words">{goal.title}</span>
             {isCompleted && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />}
           </h3>
-          <span className="text-xs text-slate-400">{category?.label}</span>
+          <span className="text-xs text-slate-400">
+            <span className="font-semibold" style={{ color: style.hex }}>
+              {TREE_STAGES[treeStageOf(percentage)].label}
+            </span>
+            {category && category.label.toLowerCase() !== goal.title.trim().toLowerCase() ? ` · ${category.label}` : ''}
+          </span>
         </div>
         {onRequestDelete && (
           <button
@@ -137,8 +151,8 @@ function GoalItem({
 
       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-400' : 'bg-emerald-500'}`}
-          style={{ width: `${percentage}%` }}
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${percentage}%`, backgroundColor: style.hex }}
         />
       </div>
 

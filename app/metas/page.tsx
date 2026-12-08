@@ -19,7 +19,9 @@ import {
   Target,
   Trash2,
 } from 'lucide-react'
-import { addFundsToGoal, deleteGoal, getGoals, type Goal } from '@/app/actions/finance'
+import { addFundsToGoal, deleteGoal, getGoals, updateGoalStyle, type Goal } from '@/app/actions/finance'
+import { GoalStylePicker } from '@/components/goals/GoalStylePicker'
+import { GoalTree } from '@/components/goals/GoalTree'
 import { SkeletonCards } from '@/components/page-skeleton'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { WhereToSaveModal } from '@/components/goals/WhereToSaveModal'
@@ -34,23 +36,14 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useToast } from '@/components/ui/toast'
 import { todayInBrazil } from '@/lib/finance-insights'
 import { formatBRL, formatBRLCompact, formatPercent, plural } from '@/lib/format'
-import { GOAL_CATEGORIES, isIncomeGoal, normalizeGoalCategory, type GoalCategoryId } from '@/lib/goal-categories'
+import { GOAL_CATEGORIES, isIncomeGoal, normalizeGoalCategory } from '@/lib/goal-categories'
+import { GOAL_COLORS, GOAL_ICONS, goalStyleOf, TREE_STAGES, treeStageOf, type GoalColorKey, type GoalIconKey } from '@/lib/goal-style'
 import { usePortfolio } from '@/context/PortfolioContext'
 import { monthlyIncome } from '@/lib/contribution-plan'
 import { refreshGamification } from '@/components/gamification-data'
 
 const SAVE_FAILED = 'Não foi possível salvar. Verifique a conexão e tente de novo.'
 const DELETE_FAILED = 'Não foi possível excluir a meta. Verifique a conexão e tente de novo.'
-
-const CATEGORY_COLORS: Record<GoalCategoryId, string> = {
-  emergency: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  travel: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-  home: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-  vehicle: 'text-violet-400 bg-violet-500/10 border-violet-500/20',
-  investment: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  other: 'text-slate-400 bg-slate-800/60 border-slate-700/60',
-  income: 'text-lime-400 bg-lime-500/10 border-lime-500/20',
-}
 
 const QUICK_AMOUNTS = [50, 100, 200, 500]
 
@@ -110,6 +103,7 @@ export default function MetasPage() {
   const [filterTab, setFilterTab] = useState<FilterTab>('all')
 
   const [fundsTarget, setFundsTarget] = useState<Goal | null>(null)
+  const [styleTarget, setStyleTarget] = useState<Goal | null>(null)
   const [fundsOpen, setFundsOpen] = useState(false)
   const [saveTarget, setSaveTarget] = useState<Goal | null>(null)
   const [saveOpen, setSaveOpen] = useState(false)
@@ -187,6 +181,26 @@ export default function MetasPage() {
   }
 
   // O card muda na hora; se o servidor recusar, o valor anterior volta e o aviso aparece.
+  const saveStyle = async (goal: Goal, style: { icon: GoalIconKey; color: GoalColorKey }) => {
+    setStyleTarget(null)
+    const apply = (list: Goal[] | undefined) =>
+      (list ?? []).map((item) => (item.id === goal.id ? { ...item, ...style } : item))
+    try {
+      await loadGoals(
+        async (current) => {
+          const result = await updateGoalStyle(goal.id, style)
+          if (!result.success) throw new Error(result.error)
+          return apply(current)
+        },
+        { optimisticData: apply, rollbackOnError: true, populateCache: true, revalidate: false },
+      )
+      toast({ message: 'Meta com cara nova 🌱', kind: 'success' })
+    } catch (failure) {
+      const message = failure instanceof Error && failure.message ? failure.message : SAVE_FAILED
+      toast({ message, kind: 'error' })
+    }
+  }
+
   const moveFunds = async (goal: Goal, delta: number) => {
     const before = amountsOf(goal)
     const nextAmount = before.current + delta
@@ -393,6 +407,7 @@ export default function MetasPage() {
                     passiveIncome={passiveIncome}
                     celebrateKey={celebration?.goalId === goal.id ? celebration.key : 0}
                     onDelete={() => requestDelete(goal)}
+                    onCustomize={() => setStyleTarget(goal)}
                     onMove={() => {
                       setFundsTarget(goal)
                       setFundsOpen(true)
@@ -418,6 +433,15 @@ export default function MetasPage() {
           open={saveOpen}
           onOpenChange={setSaveOpen}
           onClosed={() => setSaveTarget(null)}
+        />
+      )}
+
+      {styleTarget && (
+        <GoalStyleModal
+          key={styleTarget.id}
+          goal={styleTarget}
+          onClose={() => setStyleTarget(null)}
+          onSave={(style) => void saveStyle(styleTarget, style)}
         />
       )}
 
@@ -454,6 +478,7 @@ function GoalCard({
   passiveIncome,
   celebrateKey,
   onDelete,
+  onCustomize,
   onMove,
   onWhereToSave,
 }: {
@@ -463,6 +488,7 @@ function GoalCard({
   passiveIncome: number
   celebrateKey: number
   onDelete: () => void
+  onCustomize: () => void
   onMove: () => void
   onWhereToSave: () => void
 }) {
@@ -471,7 +497,9 @@ function GoalCard({
   const percent = isDone ? 100 : displayPercent(current, target, 0)
   const categoryId = normalizeGoalCategory(goal.category)
   const category = GOAL_CATEGORIES.find((item) => item.id === categoryId) ?? GOAL_CATEGORIES[5]
-  const CategoryIcon = category.icon
+  const style = goalStyleOf(goal)
+  const StyleIcon = style.Icon
+  const stage = TREE_STAGES[treeStageOf(percent)].label
   // Renda passiva não tem ritmo em reais: quem chega lá é a carteira.
   const pace = income ? null : calculatePace(goal, today)
   const contribution = Number(goal.monthly_contribution || 0)
@@ -487,19 +515,32 @@ function GoalCard({
         opacity: { duration: 0.25, delay: Math.min(index, 8) * 0.04 },
         y: { ...SPRING, delay: Math.min(index, 8) * 0.04 },
       }}
-      className={`relative flex min-w-0 flex-col gap-3 rounded-2xl border p-4 ${
-        isDone
-          ? 'border-emerald-500/30 bg-gradient-to-b from-emerald-500/[0.07] to-slate-950/70'
-          : 'border-slate-800/80 bg-slate-950/80 shadow-sm'
-      }`}
+      className="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/80 p-4 shadow-sm"
+      // A cor da meta tinge a borda e o fundo de leve; concluída, fica mais forte.
+      style={{
+        borderColor: `${style.hex}${isDone ? '66' : '33'}`,
+        backgroundImage: `linear-gradient(to bottom, ${style.hex}${isDone ? '1F' : '0D'}, transparent 70%)`,
+      }}
     >
       <CelebrationBurst trigger={celebrateKey} />
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className={`shrink-0 rounded-xl border p-2 ${CATEGORY_COLORS[categoryId]}`}>
-            <CategoryIcon className="h-4 w-4" aria-hidden="true" />
-          </div>
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={onCustomize}
+            aria-label={`Personalizar ${goal.title}`}
+            className="relative flex size-16 shrink-0 cursor-pointer items-center justify-center rounded-2xl transition-transform active:scale-95"
+            style={{ backgroundColor: `${style.hex}1A` }}
+          >
+            <GoalTree percent={percent} color={style.hex} className="size-14" />
+            <span
+              className="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border-2 border-slate-950"
+              style={{ backgroundColor: style.hex }}
+            >
+              <StyleIcon className="size-3.5 text-slate-950" aria-hidden="true" />
+            </span>
+          </button>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1.5">
               <h2 className="min-w-0 text-sm font-bold break-words text-white">{goal.title}</h2>
@@ -517,14 +558,20 @@ function GoalCard({
               </AnimatePresence>
             </div>
             {/* Meta chamada pelo próprio nome da categoria não repete a mesma palavra embaixo. */}
-            {category.label.toLowerCase() !== goal.title.trim().toLowerCase() && (
-              <span className="block text-xs text-slate-400">{category.label}</span>
-            )}
+            <span className="block text-xs text-slate-400">
+              <span className="font-semibold" style={{ color: style.hex }}>
+                {stage}
+              </span>
+              {category.label.toLowerCase() !== goal.title.trim().toLowerCase() && <> · {category.label}</>}
+            </span>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-bold text-emerald-400">
+          <span
+            className="rounded-full border px-2 py-0.5 font-mono text-xs font-bold"
+            style={{ color: style.hex, borderColor: `${style.hex}33`, backgroundColor: `${style.hex}1A` }}
+          >
             <AnimatedNumber value={percent} format={(value) => formatPercent(Math.round(value), { digits: 0 })} />
           </span>
           <button
@@ -540,9 +587,11 @@ function GoalCard({
 
       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
         <motion.div
-          className={`h-full rounded-full ${
-            isDone ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'
-          }`}
+          className="h-full rounded-full"
+          style={{
+            backgroundColor: style.hex,
+            boxShadow: isDone ? `0 0 8px ${style.hex}80` : undefined,
+          }}
           initial={{ width: 0 }}
           animate={{ width: `${percent}%` }}
           transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1], delay: Math.min(index, 8) * 0.04 + 0.1 }}
@@ -564,8 +613,8 @@ function GoalCard({
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-900 pt-2 text-xs">
         <div className="min-w-0 flex-1 basis-32 text-slate-400">
           {isDone ? (
-            <span className="flex items-center gap-1 font-medium text-emerald-400">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Meta conquistada!
+            <span className="flex items-center gap-1 font-medium" style={{ color: style.hex }}>
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Meta conquistada! Virou árvore.
             </span>
           ) : pace?.expired ? (
             <span className="flex items-center gap-1 text-rose-400">
@@ -745,6 +794,67 @@ function FundsGoalModal({
           </p>
         )}
       </form>
+    </Modal>
+  )
+}
+
+function GoalStyleModal({
+  goal,
+  onClose,
+  onSave,
+}: {
+  goal: Goal
+  onClose: () => void
+  onSave: (style: { icon: GoalIconKey; color: GoalColorKey }) => void
+}) {
+  const initial = goalStyleOf(goal)
+  const [open, setOpen] = useState(true)
+  const [style, setStyle] = useState<{ icon: GoalIconKey; color: GoalColorKey }>({ icon: initial.icon, color: initial.color })
+  const hex = GOAL_COLORS[style.color].hex
+  const Icon = GOAL_ICONS[style.icon]
+  const target = Number(goal.target_amount || 0)
+  const percent = target > 0 ? Math.min(100, (Number(goal.current_amount || 0) / target) * 100) : 0
+
+  // Salvar ou cancelar só fecha; quem chama desmonta depois da animação de saída.
+  const [saving, setSaving] = useState(false)
+
+  return (
+    <Modal
+      open={open}
+      onOpenChange={setOpen}
+      onClosed={() => (saving ? onSave(style) : onClose())}
+      title={`Personalizar ${goal.title}`}
+      footer={
+        <>
+          <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>
+            Cancelar
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => {
+              setSaving(true)
+              setOpen(false)
+            }}
+          >
+            Salvar
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-center">
+          <span className="relative flex size-28 items-center justify-center rounded-3xl" style={{ backgroundColor: `${hex}1A` }}>
+            <GoalTree percent={percent} color={hex} className="size-24" />
+            <span
+              className="absolute -right-2 -bottom-2 flex size-10 items-center justify-center rounded-full border-4 border-slate-900"
+              style={{ backgroundColor: hex }}
+            >
+              <Icon className="size-4.5 text-slate-950" aria-hidden="true" />
+            </span>
+          </span>
+        </div>
+        <GoalStylePicker icon={style.icon} color={style.color} onChange={setStyle} />
+      </div>
     </Modal>
   )
 }
