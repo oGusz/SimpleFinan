@@ -74,6 +74,7 @@ Execute no SQL Editor do Supabase, nesta ordem, os arquivos de `lib/supabase/`:
 10. `migration_fii.sql` (Painel de FIIs com P/VP e segmento do informe mensal da CVM; sem ela, o painel mostra só DY e peso)
 11. `migration_treasury.sql` (taxas do Tesouro Prefixado e IPCA+ no "Onde guardar" das metas; sem ela, a comparação fica sem esses dois)
 12. `migration_waitlist.sql` (lista de espera da conexão com bancos; sem ela, o botão "Quero conectar meus bancos" avisa que não está disponível)
+13. `migration_cards.sql` (tela Cartões, com teto de gasto e compras parceladas; sem ela, a tela avisa que não está disponível)
 
 Sem `migration_card_bills.sql`, as faturas de cartão somem sem nenhum aviso, porque o código tolera a falta da tabela. `migration_commercial.sql` depende dela e de `public.handle_updated_at`, criada em `schema.sql`.
 
