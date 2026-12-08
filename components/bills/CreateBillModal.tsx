@@ -1,8 +1,8 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { CreditCard, Home, Loader2, MoreHorizontal, Plus, ShoppingCart, Tv, type LucideIcon } from 'lucide-react'
-import { Switch } from '@astryxdesign/core/Switch'
+import { Loader2, Plus } from 'lucide-react'
+import { CategoryPicker, HERO_AMOUNT_CLASS, RecurringSwitch } from '@/components/bills/bill-form-parts'
 import { mutate } from 'swr'
 import { createBill } from '@/app/actions/bills'
 import { BILL_CATEGORIES, DEFAULT_BILL_CATEGORY } from '@/components/bills/EditBillModal'
@@ -46,15 +46,6 @@ function otherMonthLabel(dueDate: string) {
   if (dueDate.slice(0, 7) === todayInBrazil().slice(0, 7)) return null
   const [year, month] = dueDate.split('-').map(Number)
   return formatMonthYear(year, month)
-}
-
-// Ícone de cada categoria nos botões de escolha.
-const CATEGORY_ICON: Record<string, LucideIcon> = {
-  Moradia: Home,
-  'Cartão de Crédito': CreditCard,
-  Serviços: Tv,
-  Alimentação: ShoppingCart,
-  Outros: MoreHorizontal,
 }
 
 export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSaved }: CreateBillModalProps) {
@@ -188,7 +179,7 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
                 required
                 aria-describedby={describedBy}
                 aria-invalid={invalid}
-                className="input-hero h-20 rounded-3xl pl-12 font-display text-4xl font-bold"
+                className={HERO_AMOUNT_CLASS}
               />
             )}
           </Field>
@@ -224,43 +215,9 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
             )}
           </Field>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-semibold text-slate-100">Categoria</legend>
-            <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-5">
-              {BILL_CATEGORIES.map((item) => {
-                const Icon = CATEGORY_ICON[item.value] ?? MoreHorizontal
-                return (
-                  <label
-                    key={item.value}
-                    className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-transparent bg-slate-800 px-1 py-2 text-center text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700/80 has-checked:border-emerald-400 has-checked:bg-emerald-500/15 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-emerald-400"
-                  >
-                    <input
-                      type="radio"
-                      name="category"
-                      value={item.value}
-                      defaultChecked={item.value === DEFAULT_BILL_CATEGORY}
-                      className="sr-only"
-                    />
-                    <Icon className="size-5" aria-hidden="true" />
-                    <span className="leading-tight">{item.label === 'Serviços e assinaturas' ? 'Assinaturas' : item.label}</span>
-                  </label>
-                )
-              })}
-            </div>
-          </fieldset>
+          <CategoryPicker categories={BILL_CATEGORIES} defaultValue={DEFAULT_BILL_CATEGORY} />
 
-          <div className="rounded-2xl bg-slate-800 px-4 py-3">
-            <Switch
-              label="Repetir todo mês"
-              description="A conta volta sozinha no mês que vem."
-              value={recurring}
-              onChange={setRecurring}
-              htmlName="is_recurring"
-              labelPosition="start"
-              labelSpacing="spread"
-              width="100%"
-            />
-          </div>
+          <RecurringSwitch value={recurring} onChange={setRecurring} htmlName="is_recurring" />
         </form>
       </Modal>
     </>

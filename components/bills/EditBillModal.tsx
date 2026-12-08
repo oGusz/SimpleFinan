@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Field, fieldControlClass } from '@/components/ui/field'
 import { ConfirmDialog, Modal } from '@/components/ui/modal'
 import { MoneyInput } from '@/components/ui/money-input'
+import { CategoryPicker, HERO_AMOUNT_CLASS, RecurringSwitch } from '@/components/bills/bill-form-parts'
 import { useToast } from '@/components/ui/toast'
 import { formatDate } from '@/lib/format'
 import { isValidDate, MAX_TITLE_LENGTH } from '@/lib/validation'
@@ -196,6 +197,21 @@ export function EditBillModal({ bill, open, onOpenChange, onSuccess }: EditBillM
           </p>
         )}
 
+        {/* Mesma ordem da conta nova: o valor vem primeiro e grande. */}
+        <Field label="Quanto é?" error={errors.amount}>
+          {({ id, describedBy, invalid }) => (
+            <MoneyInput
+              id={id}
+              value={amount}
+              onValueChange={setAmount}
+              required
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
+              className={HERO_AMOUNT_CLASS}
+            />
+          )}
+        </Field>
+
         <Field label="Nome da conta" error={errors.title}>
           {({ id, describedBy, invalid }) => (
             <input
@@ -212,63 +228,24 @@ export function EditBillModal({ bill, open, onOpenChange, onSuccess }: EditBillM
           )}
         </Field>
 
-        <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
-          <Field label="Valor" error={errors.amount} className="min-w-0">
-            {({ id, describedBy, invalid }) => (
-              <MoneyInput
-                id={id}
-                value={amount}
-                onValueChange={setAmount}
-                required
-                aria-describedby={describedBy}
-                aria-invalid={invalid}
-              />
-            )}
-          </Field>
-
-          <Field label="Vencimento" error={errors.dueDate} className="min-w-0">
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                type="date"
-                value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
-                required
-                aria-describedby={describedBy}
-                aria-invalid={invalid}
-                className={fieldControlClass}
-              />
-            )}
-          </Field>
-        </div>
-
-        <Field label="Categoria">
-          {({ id, describedBy }) => (
-            <select
+        <Field label="Vencimento" error={errors.dueDate}>
+          {({ id, describedBy, invalid }) => (
+            <input
               id={id}
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
+              type="date"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+              required
               aria-describedby={describedBy}
+              aria-invalid={invalid}
               className={fieldControlClass}
-            >
-              {categories.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+            />
           )}
         </Field>
 
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-200">
-          <input
-            type="checkbox"
-            checked={isRecurring}
-            onChange={(event) => setIsRecurring(event.target.checked)}
-            className="size-5 shrink-0 accent-emerald-500"
-          />
-          Repetir todo mês
-        </label>
+        <CategoryPicker categories={categories} name={`${formId}-category`} value={category} onChange={setCategory} />
+
+        <RecurringSwitch value={isRecurring} onChange={setIsRecurring} />
       </form>
 
       <button
@@ -277,7 +254,7 @@ export function EditBillModal({ bill, open, onOpenChange, onSuccess }: EditBillM
           setDeleteError(null)
           setConfirmOpen(true)
         }}
-        className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium text-rose-400 transition-colors hover:bg-rose-500/10"
+        className="mt-3 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500/15"
       >
         <Trash2 className="size-4" aria-hidden="true" />
         Excluir conta a pagar
