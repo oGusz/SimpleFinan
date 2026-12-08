@@ -13,6 +13,7 @@ import { FinancialGoalsSection } from '@/components/goals/FinancialGoalsSection'
 import { GamificationCard } from '@/components/gamification-card'
 import { SalaryHomeCard } from '@/components/salary/salary-home-card'
 import { SobraHero } from '@/components/salary/sobra-hero'
+import { RecapBanner } from '@/components/recap/RecapBanner'
 import { getSalaryPlan } from '@/app/actions/salary'
 import { SALARY_PLAN_KEY } from '@/lib/salary-plan'
 import { todayInBrazil } from '@/lib/finance-insights'
@@ -239,6 +240,8 @@ export default function Page() {
               Mostrando dados salvos; não foi possível atualizar
             </BlockNotice>
           )}
+
+          <RecapBanner today={todayInBrazil()} />
 
           {sobraPlan && <SobraHero plan={sobraPlan} today={todayInBrazil()} />}
 

@@ -830,6 +830,11 @@ export async function addFundsToGoal(id: string, additionalAmount: number): Prom
       if (error) throw error
 
       if (updated?.length) {
+        // Histórico para o fechamento do mês. Falhar aqui (ou faltar a tabela) não desfaz o aporte.
+        const { error: logError } = await supabase
+          .from('goal_movements')
+          .insert({ user_id: user.id, goal_id: id, amount: additionalAmount })
+        if (logError && !isMissingTableError(logError)) console.error('Erro ao registrar movimentação da meta:', logError)
         revalidatePath('/')
         return actionOk()
       }
