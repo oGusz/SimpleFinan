@@ -234,6 +234,14 @@ html {
   --color-emerald-500: oklch(0.74 0.165 160);
   --color-emerald-600: oklch(0.6 0.14 161);
   --color-emerald-700: oklch(0.52 0.12 163);
+  --color-emerald-800: oklch(0.45 0.1 163);
+  /* Tons que no escuro são texto claro ou fundo escuro: no claro viram texto escuro e fundo suave. */
+  --color-emerald-100: oklch(0.4 0.09 163);
+  --color-emerald-950: oklch(0.93 0.05 163);
+  --color-amber-100: oklch(0.42 0.09 62);
+  --color-rose-100: oklch(0.44 0.15 22);
+  --color-cyan-100: oklch(0.42 0.08 215);
+  --color-sky-200: oklch(0.45 0.11 235);
   --color-amber-200: oklch(0.47 0.1 65);
   --color-amber-300: oklch(0.53 0.12 68);
   --color-amber-400: oklch(0.6 0.14 72);
@@ -283,6 +291,17 @@ html {
 /* Texto na cor escolhida da meta: no claro, a cor escurece para dar para ler sobre o branco. */
 .goal-ink {
   color: var(--goal);
+}
+
+/* Cartão de destaque do início ("vai sobrar"): grafite no escuro, branco com toque de hortelã no claro. */
+.hero-surface {
+  background-image: linear-gradient(to bottom, #26302b, #1f2824);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+}
+:root[data-theme='light'] .hero-surface {
+  background-image: linear-gradient(to bottom, #ffffff, oklch(0.96 0.03 163));
+  box-shadow: 0 1px 2px rgb(16 24 20 / 0.06), 0 8px 24px -12px rgb(16 24 20 / 0.18);
+  outline: 1px solid oklch(0.22 0.014 168 / 8%);
 }
 :root[data-theme='light'] .goal-ink {
   color: color-mix(in oklch, var(--goal) 58%, black);
