@@ -12,6 +12,8 @@ interface SummaryBarProps {
   /** Null quando o valor não está disponível: aparece como '—', nunca como zero. */
   patrimonio: number | null
   footnote?: string
+  /** Com a sobra em destaque acima, o valor a pagar fica menor para não disputar com ela. */
+  compact?: boolean
 }
 
 // Fatura com crédito tem valor negativo, e não é dinheiro pago nem a pagar.
@@ -41,7 +43,7 @@ function summarize(bills: SummaryBill[]) {
   return { toPay, paid, unconfirmed }
 }
 
-export function SummaryBar({ bills, patrimonio, footnote }: SummaryBarProps) {
+export function SummaryBar({ bills, patrimonio, footnote, compact = false }: SummaryBarProps) {
   const { toPay, paid, unconfirmed } = summarize(bills)
 
   const secondary = [
@@ -56,7 +58,7 @@ export function SummaryBar({ bills, patrimonio, footnote }: SummaryBarProps) {
         <div className="min-w-0">
           <dt className="text-sm font-medium text-slate-300">A pagar no mês</dt>
           {/* Valor grande quebra de linha: dinheiro cortado no meio seria lido errado. */}
-          <dd className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-300 tabular-nums [overflow-wrap:anywhere]">
+          <dd className={`mt-1 font-display font-bold ${compact ? 'text-2xl' : 'text-4xl'} tracking-tight text-amber-300 tabular-nums [overflow-wrap:anywhere]`}>
             <AnimatedNumber value={toPay} format={formatBRL} />
           </dd>
         </div>
