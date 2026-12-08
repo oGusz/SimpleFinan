@@ -1,7 +1,7 @@
 /**
  * GET /api/cron/daily — chamado uma vez por dia pela Vercel (vercel.json).
  * Com CRON_SECRET no ambiente, a Vercel envia `Authorization: Bearer <CRON_SECRET>`.
- * Cria as contas recorrentes do período, envia lembretes de vencimento (contas e faturas),
+ * Cria as contas recorrentes do período, envia lembretes de vencimento (contas e faturas, 3 dias antes e no dia),
  * avisa do fim do teste grátis e da renovação automática das assinaturas e, no dia 1º, envia o resumo do mês anterior.
  * Também tenta de novo as importações de banco que falharam, mesmo sem e-mail nem push.
  * Por fim, confere conquistas e desafio do mês de quem usa o app e avisa por push o que for novo.
@@ -175,8 +175,19 @@ interface ReminderItem {
   title?: string
   amount: number
   due_date: string
-  kind: 'bill_due' | 'card_bill_due'
+  kind: ReminderKind
   ref: string
+}
+
+/**
+ * Dois avisos por conta: um quando ela entra na janela de 3 dias e outro no dia do vencimento.
+ * Cada um tem o seu tipo no registro de envios, então o do dia não é barrado pelo de antes.
+ */
+type ReminderKind = 'bill_due' | 'bill_due_today' | 'card_bill_due' | 'card_bill_due_today'
+const REMINDER_KINDS: ReminderKind[] = ['bill_due', 'bill_due_today', 'card_bill_due', 'card_bill_due_today']
+
+function reminderKind(base: 'bill_due' | 'card_bill_due', dueDate: string, today: string): ReminderKind {
+  return dueDate.slice(0, 10) === today ? `${base}_today` : base
 }
 
 async function collectBillItems(admin: Admin, today: string): Promise<ReminderItem[]> {
@@ -205,7 +216,7 @@ async function collectBillItems(admin: Admin, today: string): Promise<ReminderIt
       title: bill.title,
       amount: bill.amount,
       due_date: bill.due_date,
-      kind: 'bill_due',
+      kind: reminderKind('bill_due', bill.due_date, today),
       ref: `${bill.id}:${bill.due_date.slice(0, 10)}`,
     }))
 }
@@ -279,16 +290,18 @@ async function collectInvoiceItems(admin: Admin, today: string): Promise<Reminde
         title: `Fatura ${invoice.account_name || 'do cartão'}`,
         amount: status === 'partial' ? totalAmount - (nextBillPayments ?? 0) : totalAmount,
         due_date: invoice.due_date,
-        kind: 'card_bill_due',
+        kind: reminderKind('card_bill_due', invoice.due_date, today),
         ref: `${invoice.pluggy_bill_id}:${invoice.due_date}`,
       }]
     })
 }
 
-function reminderPush(items: ReminderItem[]) {
+function reminderPush(items: ReminderItem[], today: string) {
   // A tela de bloqueio é pública: nome e valor da conta ficam só dentro do app.
+  const allToday = items.every((item) => item.due_date.slice(0, 10) === today)
+  const verb = allToday ? 'vencendo hoje' : 'vencendo'
   return {
-    title: items.length === 1 ? 'Você tem uma conta vencendo' : `Você tem ${items.length} contas vencendo`,
+    title: items.length === 1 ? `Você tem uma conta ${verb}` : `Você tem ${items.length} contas ${verb}`,
     body: 'Toque para ver os próximos vencimentos.',
     data: { url: '/' },
   }
@@ -305,12 +318,15 @@ async function sendBillReminders(admin: Admin, today: string, emailEnabled: bool
   }
 
   const items = [...billItems, ...invoiceItems]
-  const [sentBills, sentInvoices] = await Promise.all([
-    getAlreadySent(admin, 'bill_due', billItems.map((item) => item.ref)),
-    getAlreadySent(admin, 'card_bill_due', invoiceItems.map((item) => item.ref)),
-  ])
-  const alreadySent = (item: ReminderItem) =>
-    (item.kind === 'bill_due' ? sentBills : sentInvoices).has(`${item.user_id}:${item.ref}`)
+  const sentByKind = new Map(
+    await Promise.all(
+      REMINDER_KINDS.map(async (kind) => {
+        const refs = items.filter((item) => item.kind === kind).map((item) => item.ref)
+        return [kind, refs.length > 0 ? await getAlreadySent(admin, kind, refs) : new Set<string>()] as const
+      }),
+    ),
+  )
+  const alreadySent = (item: ReminderItem) => sentByKind.get(item.kind)?.has(`${item.user_id}:${item.ref}`) ?? false
 
   let delivered = 0
   for (const [userId, userItems] of groupByUser(items)) {
@@ -323,7 +339,7 @@ async function sendBillReminders(admin: Admin, today: string, emailEnabled: bool
 
       if (emailEnabled && email) {
         try {
-          await sendEmail(email, billReminderEmail(pending, getAppUrl()), { userId, scope: 'reminders' })
+          await sendEmail(email, billReminderEmail(pending, getAppUrl(), today), { userId, scope: 'reminders' })
           reached = true
         } catch (emailError) {
           console.error('[Cron] Falha ao enviar lembrete por e-mail:', emailError)
@@ -332,7 +348,7 @@ async function sendBillReminders(admin: Admin, today: string, emailEnabled: bool
 
       if (pushEnabled && user) {
         try {
-          if ((await sendPushToUser(admin, user, reminderPush(pending))) > 0) reached = true
+          if ((await sendPushToUser(admin, user, reminderPush(pending, today))) > 0) reached = true
         } catch (pushError) {
           console.error('[Cron] Falha ao enviar lembrete por push:', pushError)
         }
@@ -505,7 +521,7 @@ export async function GET(req: NextRequest) {
     .from('notification_log')
     .delete()
     // Conquistas ficam: o registro delas evita repetir o aviso de um selo que não expira.
-    .in('kind', ['bill_due', 'card_bill_due', 'trial_ending', 'monthly_summary', 'renewal_notice', 'announcement'])
+    .in('kind', [...REMINDER_KINDS, 'trial_ending', 'monthly_summary', 'renewal_notice', 'announcement'])
     .lt('sent_at', logCutoff)
   if (logCleanupError) console.error('[Cron] Falha ao limpar o registro de envios:', logCleanupError)
 

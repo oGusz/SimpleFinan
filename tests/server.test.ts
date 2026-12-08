@@ -604,6 +604,25 @@ describe('rotina diária', () => {
       expect(callsTo('exp.host')).toHaveLength(1)
     })
 
+    it('avisa de novo no dia do vencimento, uma vez só', async () => {
+      enableEmail()
+      const db = createDb({ bills: [recurringBill] })
+      const { callsTo } = stubDelivery()
+
+      expect(await run()).toMatchObject({ reminders: 1 })
+      expect(JSON.parse(String(callsTo('resend')[0][1].body)).subject).toBe('Você tem uma conta vencendo')
+
+      vi.setSystemTime(new Date('2026-11-05T12:00:00Z'))
+      expect(await run()).toMatchObject({ reminders: 1 })
+      const body = JSON.parse(String(callsTo('resend')[1][1].body))
+      expect(body.subject).toBe('Você tem uma conta vencendo hoje')
+      expect(body.html).toContain('vence hoje')
+
+      expect(await run()).toMatchObject({ reminders: 0 })
+      expect(callsTo('resend')).toHaveLength(2)
+      expect(db.tables.notification_log.map((row) => row.kind)).toEqual(['bill_due', 'bill_due_today'])
+    })
+
     it('respeita quem desligou o push', async () => {
       vi.stubEnv('PUSH_REMINDERS_ENABLED', 'true')
       recipient({ push_reminders: false })
@@ -674,7 +693,7 @@ describe('rotina diária', () => {
       expect(body.html).toContain('Fatura Cartão Aberta')
       expect(body.html).toContain('Fatura Cartão Parcial')
       // Do parcial, cobra só o que falta: R$ 300,00 dos R$ 500,00.
-      expect(body.html).toMatch(/Cartão Parcial<?[^<]*300,00/)
+      expect(body.html.match(/Cartão Parcial[\s\S]*?R\$\s*([\d.]+,\d{2})/)?.[1]).toBe('300,00')
       expect(body.html).not.toContain('Cartão Paga')
       expect(body.html).not.toContain('Cartão Vencida')
       expect(db.tables.notification_log.map((row) => row.kind)).toEqual(['card_bill_due', 'card_bill_due'])
