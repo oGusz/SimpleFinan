@@ -42,7 +42,7 @@ const matches = (pathname: string, route: string) =>
   route === '/' ? pathname === '/' : pathname === route || pathname.startsWith(`${route}/`)
 
 const ITEM_CLASS =
-  'relative flex h-12 min-w-12 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm transition-transform active:scale-95'
+  'relative flex h-12 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[13px] transition-transform active:scale-95'
 
 // Botão central redondo dentro da barra, na cor da marca.
 const FAB_CLASS =
@@ -63,7 +63,7 @@ function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(ITEM_CLASS, active ? 'font-semibold text-slate-950' : 'w-12 font-medium text-slate-300 hover:text-white')}
+      className={cn(ITEM_CLASS, active ? 'font-semibold text-slate-950' : 'w-11 font-medium text-slate-300 hover:text-white max-[380px]:w-10 max-[380px]:min-w-10')}
     >
       {active && (
         <motion.span
@@ -73,7 +73,7 @@ function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
           className="absolute inset-0 rounded-full bg-slate-100"
         />
       )}
-      <motion.span layout="position" transition={SPRING} className="relative flex items-center gap-2 px-4">
+      <motion.span layout="position" transition={SPRING} className="relative flex items-center gap-1 px-2.5 max-[380px]:px-2">
         <span className="relative flex">
           <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
           {badge > 0 && (
@@ -120,9 +120,10 @@ export function BottomNav() {
     <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-50 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <nav
         aria-label="Navegação principal"
-        className="pointer-events-auto flex h-16 w-full max-w-md items-center justify-between gap-1 rounded-full border border-slate-700/60 bg-slate-900/85 px-2 shadow-2xl shadow-black/60 backdrop-blur-xl"
+        className="pointer-events-auto grid h-16 w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-0.5 rounded-full border border-slate-700/60 bg-slate-900/85 px-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
       >
-        {renderItems(LEFT_ITEMS)}
+        {/* Três colunas: os lados dividem o espaço igual, então o botão do meio fica sempre no centro. */}
+        <div className="flex min-w-0 items-center justify-around">{renderItems(LEFT_ITEMS)}</div>
 
         {/* O plano ainda carregando decide o item central: evita mostrar Adicionar e trocar por Bancos. */}
         {loading ? (
@@ -146,7 +147,7 @@ export function BottomNav() {
           </div>
         )}
 
-        {renderItems(RIGHT_ITEMS)}
+        <div className="flex min-w-0 items-center justify-around">{renderItems(RIGHT_ITEMS)}</div>
       </nav>
     </div>
   )
