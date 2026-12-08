@@ -107,7 +107,7 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
       refreshGamification()
       applyOpen(false)
       if (onSaved) onSaved()
-      else toast({ message: 'Meta criada.', kind: 'success' })
+      else toast({ message: 'Meta plantada 🌱', kind: 'success' })
     } catch {
       // A ação só rejeita sem resposta do servidor, normalmente por falta de conexão.
       setFormError(SAVE_FAILED)

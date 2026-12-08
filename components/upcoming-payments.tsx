@@ -9,6 +9,7 @@ import { BillIcon } from '@/components/bills/BillIcon'
 import { EditBillModal } from '@/components/bills/EditBillModal'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { EmptyState } from '@/components/ui/empty-state'
+import { CelebrationBurst, tapFeedback } from '@/components/ui/motion'
 import { useToast } from '@/components/ui/toast'
 import { addDays, isOverdueCapable, isSettledBill, todayInBrazil } from '@/lib/finance-insights'
 import { formatBRL, formatDate, plural } from '@/lib/format'
@@ -116,6 +117,8 @@ export function UpcomingPayments({
   const [view, setView] = useState<BillsView>('list')
   // Dia tocado no calendário, ou 'other' para as atrasadas de outros meses.
   const [selection, setSelection] = useState<string | null>(null)
+  // Conta recém-paga: dispara o confete pequeno em volta do círculo dela.
+  const [celebration, setCelebration] = useState<{ billId: string; key: number } | null>(null)
 
   // Lido depois da montagem: no servidor não há armazenamento e a tela sairia diferente.
   const canShowCalendar = Boolean(calendarMonth)
@@ -164,6 +167,14 @@ export function UpcomingPayments({
     inFlight.current.add(bill.id)
     setOverrides((current) => ({ ...current, [bill.id]: paid ? 'paid' : 'pending' }))
     onOptimisticStatus?.(bill.id, paid)
+    // Conta se esta era a última em aberto do mês antes de mudar, para comemorar diferente.
+    const wasLastOpen =
+      paid &&
+      displayed.filter((item) => item.id !== bill.id && !item.read_only && !isSettledBill(item.status)).length === 0
+    if (paid) {
+      tapFeedback()
+      setCelebration((current) => ({ billId: bill.id, key: (current?.key ?? 0) + 1 }))
+    }
 
     let saved = false
     try {
@@ -185,7 +196,7 @@ export function UpcomingPayments({
     toast(
       paid
         ? {
-            message: 'Marcada como paga',
+            message: wasLastOpen ? 'Tudo pago por aqui! 🎉' : 'Paga! Uma a menos no mês 🌱',
             kind: 'success',
             action: { label: 'Desfazer', onClick: () => void setPaid(bill, false) },
           }
@@ -234,10 +245,10 @@ export function UpcomingPayments({
   const emptyCaption = !showCalendar
     ? null
     : activeSelection
-      ? 'Nenhuma conta neste dia.'
+      ? 'Dia livre de contas 🌿'
       : monthBills.length > 0
-        ? 'Tudo pago neste mês.'
-        : 'Nenhuma conta neste mês.'
+        ? 'Tudo pago neste mês 🎉'
+        : 'Mês sem contas por aqui.'
 
   return (
     <>
@@ -310,8 +321,8 @@ export function UpcomingPayments({
         ) : displayed.length === 0 ? (
           <EmptyState
             icon={CalendarCheck}
-            title="Nenhuma conta neste mês"
-            description="Cadastre suas contas para acompanhar os vencimentos."
+            title="Tudo em dia por aqui 🌱"
+            description="Cadastre suas contas e o app avisa antes de cada vencimento."
             actionLabel="Cadastrar conta"
             onAction={() => openQuickAdd('bill')}
           />
@@ -423,9 +434,14 @@ export function UpcomingPayments({
                             type="button"
                             onClick={() => void setPaid(bill, !isPaid)}
                             aria-label={isPaid ? `Marcar ${name} como pendente` : `Marcar ${name} como paga`}
-                            className="group flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full"
+                            className="group relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full"
                           >
-                            <span
+                            {celebration?.billId === bill.id && isPaid && (
+                              <CelebrationBurst trigger={celebration.key} scale={0.6} />
+                            )}
+                            <motion.span
+                              animate={{ scale: isPaid ? [0.6, 1.18, 1] : 1 }}
+                              transition={{ duration: 0.35, ease: 'easeOut' }}
                               className={`flex size-6 items-center justify-center rounded-full transition-colors group-active:scale-90 ${
                                 isPaid
                                   ? 'bg-emerald-500 text-slate-950'
@@ -433,7 +449,7 @@ export function UpcomingPayments({
                               }`}
                             >
                               {isPaid && <Check className="size-3.5 stroke-[3]" aria-hidden="true" />}
-                            </span>
+                            </motion.span>
                           </button>
                           <button
                             type="button"
