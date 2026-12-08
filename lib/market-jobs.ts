@@ -94,8 +94,9 @@ async function deliver(
   if (error || !data.user) return false
   const user = data.user
   if (channels.push && (await sendPushToUser(admin, user, push)) > 0) return true
-  if (channels.email && user.email) {
-    await sendEmail(user.email, email)
+  // Quem desligou os e-mails em Perfil (ou pelo link de descadastro) não recebe alerta por e-mail.
+  if (channels.email && user.email && user.user_metadata?.email_reminders !== false) {
+    await sendEmail(user.email, email, { userId, scope: 'reminders' })
     return true
   }
   return false

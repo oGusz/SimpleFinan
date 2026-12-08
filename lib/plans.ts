@@ -22,3 +22,16 @@ export function hasPremiumAccess(subscription: SubscriptionAccess | null | undef
   if (!subscription.current_period_end) return true
   return new Date(subscription.current_period_end).getTime() > Date.now()
 }
+
+// Valores que a RevenueCat grava em subscriptions.store. A compra pode ter sido feita em
+// outro aparelho, então quem decide é a loja da assinatura, e não o aparelho atual.
+const MANAGE_URLS: Record<string, string> = {
+  APP_STORE: 'https://apps.apple.com/account/subscriptions',
+  MAC_APP_STORE: 'https://apps.apple.com/account/subscriptions',
+  PLAY_STORE: 'https://play.google.com/store/account/subscriptions',
+}
+
+/** Página da loja onde a pessoa gerencia e cancela a assinatura; null quando a loja é desconhecida. */
+export function storeManageUrl(store: string | null | undefined) {
+  return store ? (MANAGE_URLS[store.toUpperCase()] ?? null) : null
+}

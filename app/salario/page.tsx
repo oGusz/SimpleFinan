@@ -467,7 +467,7 @@ function BillsCard({ bills, onChange }: { bills: ClassifiedBill[]; onChange: () 
           ))}
         </ul>
       )}
-      <p className="text-xs text-slate-500">Borda tracejada é palpite do app. As faturas do Open Finance ainda não entram nesta conta.</p>
+      <p className="text-xs text-slate-400">Borda tracejada é palpite do app. As faturas do Open Finance ainda não entram nesta conta.</p>
     </section>
   )
 }

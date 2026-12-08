@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { BarChart3, BellRing, Mail, ScanFace } from 'lucide-react'
+import { BarChart3, BellRing, Mail, Megaphone, ScanFace } from 'lucide-react'
 import { getReminderAvailability } from '@/app/actions/preferences'
+import { setMarketingConsent } from '@/app/actions/consent'
 import { createClient } from '@/lib/supabase/client'
 import { disableLock, enableLock, isLockEnabled, isLockSupported } from '@/lib/app-lock'
 import { isAnalyticsAvailable, isAnalyticsEnabled, setAnalyticsEnabled, subscribeAnalyticsConsent } from '@/lib/analytics'
@@ -47,6 +48,8 @@ export function PreferenceToggles() {
   const [lockBusy, setLockBusy] = useState(false)
   const [emailAvailable, setEmailAvailable] = useState(false)
   const [emailOn, setEmailOn] = useState(true)
+  const [marketingOn, setMarketingOn] = useState(false)
+  const [marketingBusy, setMarketingBusy] = useState(false)
   const [pushAvailable, setPushAvailable] = useState(false)
   const [pushOn, setPushOn] = useState(false)
   const [metricsAvailable, setMetricsAvailable] = useState(false)
@@ -72,6 +75,8 @@ export function PreferenceToggles() {
         const metadata = data.session?.user.user_metadata
 
         setEmailOn(metadata?.email_reminders !== false)
+        // Só o servidor grava esta escolha (app_metadata), junto com o histórico do consentimento.
+        setMarketingOn(data.session?.user.app_metadata?.marketing_opt_in === true)
         setEmailAvailable(availability.emailEnabled)
 
         // Ligado só por escolha explícita: sem permissão do aparelho não há token, e um
@@ -125,6 +130,24 @@ export function PreferenceToggles() {
     return !failed
   }
 
+  const toggleMarketing = async () => {
+    const next = !marketingOn
+    setError(null)
+    setMarketingBusy(true)
+    let failed = false
+    try {
+      const result = await setMarketingConsent(next)
+      failed = Boolean(result.error)
+      // Renova o token para a escolha nova valer também nas próximas leituras da sessão.
+      if (!failed) await createClient().auth.refreshSession()
+    } catch {
+      failed = true
+    }
+    setMarketingBusy(false)
+    if (failed) setError('Não foi possível salvar a preferência. Tente de novo.')
+    else setMarketingOn(next)
+  }
+
   const togglePush = async () => {
     const next = !pushOn
     const saved = await saveReminder('push_reminders', next, setPushOn)
@@ -147,9 +170,19 @@ export function PreferenceToggles() {
         <Toggle
           icon={Mail}
           label="Lembretes por e-mail"
-          hint="Vencimentos próximos e resumo mensal"
+          hint="Vencimentos, resumo mensal, alertas de preço e comunicados"
           checked={emailOn}
           onChange={() => saveReminder('email_reminders', !emailOn, setEmailOn)}
+        />
+      )}
+      {emailAvailable && (
+        <Toggle
+          icon={Megaphone}
+          label="Novidades e ofertas por e-mail"
+          hint="Só com a sua permissão. Desligue quando quiser."
+          checked={marketingOn}
+          onChange={toggleMarketing}
+          disabled={marketingBusy}
         />
       )}
       {pushAvailable && (

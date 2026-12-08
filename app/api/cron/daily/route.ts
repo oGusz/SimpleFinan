@@ -2,7 +2,7 @@
  * GET /api/cron/daily — chamado uma vez por dia pela Vercel (vercel.json).
  * Com CRON_SECRET no ambiente, a Vercel envia `Authorization: Bearer <CRON_SECRET>`.
  * Cria as contas recorrentes do período, envia lembretes de vencimento (contas e faturas),
- * avisa do fim do teste grátis e, no dia 1º, envia o resumo do mês anterior.
+ * avisa do fim do teste grátis e da renovação automática das assinaturas e, no dia 1º, envia o resumo do mês anterior.
  * Também tenta de novo as importações de banco que falharam, mesmo sem e-mail nem push.
  * Por fim, confere conquistas e desafio do mês de quem usa o app e avisa por push o que for novo.
  */
@@ -25,7 +25,8 @@ import {
   previousMonthRange,
   todayInBrazil,
 } from '@/lib/finance-insights'
-import { billReminderEmail, monthlySummaryEmail, trialEndingEmail } from '@/lib/email/templates'
+import { billReminderEmail, monthlySummaryEmail, renewalNoticeEmail, trialEndingEmail } from '@/lib/email/templates'
+import { storeManageUrl } from '@/lib/plans'
 import { getAppUrl, isEmailConfigured, sendEmail } from '@/lib/email/send'
 import { hasPremiumAccess } from '@/lib/plans'
 import { retryFailedImports } from '@/lib/pluggy/server'
@@ -39,6 +40,10 @@ import { buildRecurringRows, monthKey, type BillSkip, type RecurringSourceRow } 
 
 const REMINDER_DAYS = 3
 const TRIAL_NOTICE_DAYS = 3
+// Aviso antes de cada cobrança automática da loja (CDC art. 6º, III: informação clara sobre o preço e a cobrança).
+const RENEWAL_NOTICE_DAYS = 3
+// O histórico de envios só serve para não repetir avisos: depois disso, sai (LGPD art. 15 e 16).
+const NOTIFICATION_LOG_RETENTION_DAYS = 400
 // Janela que alcança a fatura seguinte à que vence nos próximos dias.
 const NEXT_INVOICE_WINDOW_DAYS = 62
 const CHUNK_SIZE = 200
@@ -318,7 +323,7 @@ async function sendBillReminders(admin: Admin, today: string, emailEnabled: bool
 
       if (emailEnabled && email) {
         try {
-          await sendEmail(email, billReminderEmail(pending, getAppUrl()))
+          await sendEmail(email, billReminderEmail(pending, getAppUrl()), { userId, scope: 'reminders' })
           reached = true
         } catch (emailError) {
           console.error('[Cron] Falha ao enviar lembrete por e-mail:', emailError)
@@ -374,11 +379,53 @@ async function sendTrialNotices(admin: Admin, today: string) {
       if (!email) continue
 
       const daysLeft = endDate === today ? 0 : TRIAL_NOTICE_DAYS
-      await sendEmail(email, trialEndingEmail({ endDate, daysLeft }, getAppUrl()))
+      await sendEmail(email, trialEndingEmail({ endDate, daysLeft }, getAppUrl()), { userId: trial.user_id, scope: 'reminders' })
       await logSent(admin, [{ user_id: trial.user_id, kind: 'trial_ending', ref }])
       emails += 1
     } catch (sendError) {
       console.error('[Cron] Falha ao avisar fim do teste:', sendError)
+    }
+  }
+  return emails
+}
+
+/**
+ * Avisa uma vez por período quem tem assinatura da loja que vai renovar sozinha. Sai mesmo com os
+ * lembretes desligados, porque é o aviso da cobrança; quem cancelou (status 'canceled') não recebe.
+ */
+async function sendRenewalNotices(admin: Admin, today: string) {
+  const renewals = await fetchAllPages<{ user_id: string; current_period_end: string; store: string | null }>((from, to) =>
+    admin
+      .from('subscriptions')
+      .select('user_id, current_period_end, store')
+      .eq('provider', 'revenuecat')
+      .eq('status', 'active')
+      .gte('current_period_end', `${today}T00:00:00-03:00`)
+      .lte('current_period_end', `${addDays(today, RENEWAL_NOTICE_DAYS)}T23:59:59.999-03:00`)
+      .order('user_id', { ascending: true })
+      .range(from, to),
+  )
+  if (renewals.length === 0) return 0
+
+  const refs = renewals.map((row) => `renewal:${row.current_period_end.slice(0, 10)}`)
+  const sent = await getAlreadySent(admin, 'renewal_notice', [...new Set(refs)])
+  let emails = 0
+
+  for (const renewal of renewals) {
+    const ref = `renewal:${renewal.current_period_end.slice(0, 10)}`
+    if (sent.has(`${renewal.user_id}:${ref}`)) continue
+    try {
+      const { data, error } = await admin.auth.admin.getUserById(renewal.user_id)
+      if (error) throw error
+      const email = data.user?.email
+      if (!email) continue
+
+      const renewDate = todayInBrazil(new Date(renewal.current_period_end))
+      await sendEmail(email, renewalNoticeEmail({ renewDate, manageUrl: storeManageUrl(renewal.store) }, getAppUrl()))
+      await logSent(admin, [{ user_id: renewal.user_id, kind: 'renewal_notice', ref }])
+      emails += 1
+    } catch (sendError) {
+      console.error('[Cron] Falha ao avisar renovação:', sendError)
     }
   }
   return emails
@@ -427,6 +474,7 @@ async function sendMonthlySummaries(admin: Admin, today: string) {
           },
           getAppUrl(),
         ),
+        { userId, scope: 'reminders' },
       )
       await logSent(admin, [{ user_id: userId, kind: 'monthly_summary', ref: key }])
       emails += 1
@@ -450,6 +498,16 @@ export async function GET(req: NextRequest) {
   // Contadores de login antigos não servem mais.
   const yesterday = new Date(Date.now() - 86_400_000).toISOString()
   await admin.from('rate_limits').delete().lt('window_start', yesterday)
+
+  // Retenção: o registro de envios mais antigo que isso não evita mais nenhuma repetição.
+  const logCutoff = new Date(Date.now() - NOTIFICATION_LOG_RETENTION_DAYS * 86_400_000).toISOString()
+  const { error: logCleanupError } = await admin
+    .from('notification_log')
+    .delete()
+    // Conquistas ficam: o registro delas evita repetir o aviso de um selo que não expira.
+    .in('kind', ['bill_due', 'card_bill_due', 'trial_ending', 'monthly_summary', 'renewal_notice', 'announcement'])
+    .lt('sent_at', logCutoff)
+  if (logCleanupError) console.error('[Cron] Falha ao limpar o registro de envios:', logCleanupError)
 
   try {
     await retryFailedImports()
@@ -526,10 +584,14 @@ export async function GET(req: NextRequest) {
     const reminders = await sendBillReminders(admin, today, emailEnabled, pushEnabled)
     const summaries = emailEnabled && today.endsWith('-01') ? await sendMonthlySummaries(admin, today) : 0
     const trialNotices = emailEnabled ? await sendTrialNotices(admin, today) : 0
+    const renewalNotices = emailEnabled ? await sendRenewalNotices(admin, today).catch((error) => {
+      console.error('[Cron] Falha ao avisar renovações:', error)
+      return 0
+    }) : 0
     const gamification = await runGamification()
     const fii = await runFii()
     const treasury = await runTreasury()
-    return NextResponse.json({ ok: true, generated, reminders, summaries, trialNotices, cvm, fii, treasury, market, gamification })
+    return NextResponse.json({ ok: true, generated, reminders, summaries, trialNotices, renewalNotices, cvm, fii, treasury, market, gamification })
   } catch (error) {
     console.error('[Cron] Falha na rotina diária:', error)
     return NextResponse.json({ error: 'Falha na rotina diária' }, { status: 500 })

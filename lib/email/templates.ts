@@ -11,12 +11,17 @@ export function escapeHtml(text: string) {
     .replace(/'/g, '&#39;')
 }
 
-function layout(title: string, body: string, appUrl: string) {
+/** sendEmail troca esta marca pelo link de descadastro assinado de cada pessoa. */
+export const UNSUBSCRIBE_MARK = '<!--descadastro-->'
+
+const REMINDERS_FOOTER = `Para parar de receber, desative os lembretes em Perfil, no app.${UNSUBSCRIBE_MARK}`
+
+function layout(title: string, body: string, appUrl: string, footer = REMINDERS_FOOTER) {
   return `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0f172a">
 <h2 style="color:#059669">${escapeHtml(title)}</h2>
 ${body}
 <p><a href="${escapeHtml(appUrl)}" style="color:#059669">Abrir o SimpleFinan</a></p>
-<p style="font-size:12px;color:#64748b">Para parar de receber, desative os lembretes em Perfil, no app.</p>
+<p style="font-size:12px;color:#64748b">${footer}</p>
 </div>`
 }
 
@@ -93,4 +98,24 @@ export function announcementsEmail(items: { tickers: string[]; category: string;
     .join('')
   const subject = items.length === 1 ? `Novo comunicado de ${items[0].tickers[0]}` : `${items.length} novos comunicados das suas empresas`
   return { subject, html: layout(subject, `<ul style="padding-left:18px">${list}</ul>`, `${appUrl}/carteira#comunicados`) }
+}
+
+/** Aviso obrigatório antes de cada cobrança automática: sai mesmo com os lembretes desligados. */
+export function renewalNoticeEmail(renewal: { renewDate: string; manageUrl: string | null }, appUrl: string) {
+  const [year, month, day] = renewal.renewDate.slice(0, 10).split('-')
+  const subject = `Sua assinatura Premium renova em ${day}/${month}/${year}`
+  const manage = renewal.manageUrl
+    ? `<a href="${escapeHtml(renewal.manageUrl)}" style="color:#059669">Gerenciar ou cancelar a assinatura na loja</a>`
+    : 'Para cancelar, abra Assinaturas na App Store ou no Google Play.'
+  return {
+    subject,
+    html: layout(
+      subject,
+      `<p>Sua assinatura do SimpleFinan Premium renova automaticamente em <strong>${day}/${month}/${year}</strong>, e a loja em que você assinou cobra o valor do seu plano nesse dia.</p>
+<p>Se não quiser renovar, cancele com pelo menos 24 horas de antecedência. O Premium continua até o fim do período já pago.</p>
+<p>${manage}</p>`,
+      appUrl,
+      'Este aviso é enviado antes de cada renovação automática enquanto a assinatura estiver ativa.',
+    ),
+  }
 }

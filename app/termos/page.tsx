@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { BackButton } from '@/components/back-button'
-import { LEGAL, legalValue } from '@/lib/legal'
+import { LegalFooter } from '@/components/legal-footer'
+import { LEGAL, legalValue, TERMS_VERSION } from '@/lib/legal'
 import { TRIAL_DAYS } from '@/lib/plans'
 import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 
@@ -25,7 +26,9 @@ export default function TermosPage() {
       </header>
 
       <h1 className="text-2xl font-bold text-white">Termos de Uso</h1>
-      <p className="text-xs text-slate-400">Última atualização: {legalValue('effectiveDate')}</p>
+      <p className="text-xs text-slate-400">
+        Última atualização: {legalValue('effectiveDate')} · Versão {TERMS_VERSION}
+      </p>
 
       <h2 className={H2}>O serviço</h2>
       <p>
@@ -58,6 +61,27 @@ export default function TermosPage() {
         Quando disponível, cada conta pode usar uma vez um teste grátis de {TRIAL_DAYS} dias, que não gera cobrança nem renova
         automaticamente.
       </p>
+      <p>
+        O preço mostrado na tela de compra é o valor total cobrado pela loja a cada período, sem taxa adicional. Avisamos
+        por e-mail alguns dias antes de cada renovação automática. Para cancelar, use Perfil → Cancelar ou gerenciar
+        assinatura, que abre a página de assinaturas da loja; o Premium continua até o fim do período já pago.
+      </p>
+
+      <h2 id="arrependimento" className={H2}>Direito de arrependimento e reembolso</h2>
+      <p>
+        Você pode desistir da assinatura em até 7 dias a partir da contratação e receber de volta o valor pago (Código de
+        Defesa do Consumidor, art. 49). Como o pagamento é feito pela loja, o pedido de reembolso é feito nela: na App
+        Store, em reportaproblem.apple.com; no Google Play, em Assinaturas, no próprio Google Play. Se a loja recusar ou
+        você tiver dificuldade, escreva para o suporte informando o e-mail da conta e a data da compra, e nós ajudamos a
+        resolver.
+      </p>
+
+      <h2 className={H2}>Disponibilidade</h2>
+      <p>
+        Trabalhamos para manter o SimpleFinan no ar, mas não garantimos funcionamento ininterrupto: manutenções, falhas de
+        fornecedores e da internet podem deixar o serviço indisponível por algum tempo. Seus dados não se perdem nessas
+        situações.
+      </p>
 
       <h2 className={H2}>Dados de terceiros</h2>
       <p>
@@ -66,6 +90,7 @@ export default function TermosPage() {
       </p>
 
       <h2 className={H2}>Sua conta</h2>
+      <p>O SimpleFinan é destinado a maiores de 18 anos.</p>
       <p>
         Você é responsável por manter suas credenciais em segurança e pela veracidade dos dados inseridos. Você pode{' '}
         <Link href="/excluir-conta" className={INLINE_LINK}>
@@ -93,6 +118,8 @@ export default function TermosPage() {
         )}
         . Foro: {legalValue('city')}.
       </p>
+
+      <LegalFooter />
     </main>
   )
 }

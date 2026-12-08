@@ -18,6 +18,8 @@ const admin = vi.hoisted(() => ({
   auth: { admin: { updateUserById: vi.fn() } },
 }))
 
+const consentServer = vi.hoisted(() => ({ recordLegalConsent: vi.fn(), recordMarketingChoice: vi.fn() }))
+vi.mock('@/lib/consent-server', () => consentServer)
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => admin }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.1, 10.0.0.1' }) }))
@@ -37,6 +39,8 @@ function signupForm(email = 'pessoa@exemplo.com') {
   form.set('email', email)
   form.set('password', 'Senha-forte1')
   form.set('confirmPassword', 'Senha-forte1')
+  form.set('accept_terms', 'on')
+  form.set('confirm_adult', 'on')
   return form
 }
 
@@ -53,6 +57,7 @@ afterEach(() => {
   Object.values(auth).forEach((mock) => mock.mockReset())
   admin.rpc.mockReset()
   admin.from.mockReset()
+  consentServer.recordLegalConsent.mockReset()
 })
 
 describe('cadastro não revela quem tem conta', () => {
@@ -98,6 +103,46 @@ describe('cadastro não revela quem tem conta', () => {
     mismatch.set('confirmPassword', 'Outra-senha1')
     expect(await signup(mismatch)).toHaveProperty('error')
     expect(auth.signUp).toHaveBeenCalledTimes(1)
+  })
+
+  it('recusa o cadastro sem o aceite dos documentos ou sem a maioridade', async () => {
+    const withoutTerms = signupForm()
+    withoutTerms.delete('accept_terms')
+    expect(await signup(withoutTerms)).toEqual({ error: expect.stringContaining('Termos de Uso') })
+
+    const minor = signupForm()
+    minor.delete('confirm_adult')
+    expect(await signup(minor)).toEqual({ error: expect.stringContaining('18 anos') })
+    expect(auth.signUp).not.toHaveBeenCalled()
+  })
+
+  it('grava o aceite só de conta nova, com a escolha de novidades desmarcada por padrão', async () => {
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: { id: 'novo', identities: [{ id: 'x' }] }, session: null },
+      error: null,
+    })
+    await signup(signupForm())
+    expect(consentServer.recordLegalConsent).toHaveBeenCalledWith(
+      'novo',
+      { terms: true, adult: true, marketing: false },
+      'signup',
+    )
+
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: { id: 'falso', identities: [] }, session: null },
+      error: null,
+    })
+    await signup(signupForm())
+    expect(consentServer.recordLegalConsent).toHaveBeenCalledTimes(1)
+  })
+
+  it('falha ao gravar o aceite não derruba o cadastro', async () => {
+    consentServer.recordLegalConsent.mockRejectedValueOnce(new Error('fora do ar'))
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: { id: 'novo', identities: [{ id: 'x' }] }, session: null },
+      error: null,
+    })
+    expect(await signup(signupForm())).toHaveProperty('notice')
   })
 
   it('bloqueia o cadastro quando o limite por IP estoura', async () => {

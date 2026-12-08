@@ -17,6 +17,8 @@ const PLACEHOLDER = /\[[A-ZÀ-Ú][A-ZÀ-Ú \/]+\]/
 const COMPLETE = {
   companyName: 'Empresa',
   documentId: '000',
+  address: 'Rua Exemplo, 1, Cidade/UF',
+  dpoName: 'Pessoa Encarregada',
   privacyEmail: 'privacidade@exemplo.com',
   supportEmail: 'suporte@exemplo.com',
   city: 'Cidade/UF',

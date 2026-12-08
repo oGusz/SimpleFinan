@@ -165,6 +165,8 @@ describe('missingLegalFields', () => {
   const complete = {
     companyName: 'A',
     documentId: 'B',
+    address: 'G',
+    dpoName: 'H',
     privacyEmail: 'C',
     supportEmail: 'D',
     city: 'E',

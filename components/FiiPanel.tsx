@@ -41,7 +41,7 @@ function Stat({ label, value, note }: { label: ReactNode; value: string; note?: 
     <div className="min-w-0">
       <dt className="text-[11px] text-slate-400">{label}</dt>
       <dd className="text-sm font-semibold text-white">{value}</dd>
-      {note && <dd className="text-[11px] text-slate-500">{note}</dd>}
+      {note && <dd className="text-[11px] text-slate-400">{note}</dd>}
     </div>
   )
 }

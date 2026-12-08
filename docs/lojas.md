@@ -87,7 +87,9 @@ npx eas-cli@latest submit --profile production --platform android
 
 **Palavras-chave (App Store, até 100 caracteres):**
 
-> finanças,contas,orçamento,metas,carteira,ações,vencimentos,lembretes,open finance,boletos
+> finanças,contas,orçamento,metas,carteira,ações,vencimentos,lembretes,extrato,boletos
+
+Com bancos conectados ligados, troque `extrato` por `open finance`: enquanto a conexão estiver desligada, a palavra prometeria um recurso que o app não tem (CDC art. 37).
 
 **Descrição (ambas as lojas):**
 
@@ -109,7 +111,7 @@ npx eas-cli@latest submit --profile production --platform android
 > Proteja o acesso com biometria e exclua sua conta quando quiser, direto no app. As métricas de uso ficam desligadas até você permitir.
 >
 > ASSINATURA
-> O plano Gratuito funciona com os dados que você insere. O Premium é uma assinatura com renovação automática, cobrada pela App Store ou pelo Google Play. O preço aparece antes da compra. Cancele quando quiser nos ajustes da sua conta da loja.
+> O plano Gratuito funciona com os dados que você insere. O Premium é uma assinatura com renovação automática, cobrada pela App Store ou pelo Google Play. O preço total aparece antes da compra, e avisamos por e-mail antes de cada renovação. Cancele quando quiser em Perfil → Cancelar ou gerenciar assinatura. Desistiu em até 7 dias da compra? Peça o reembolso à loja; os Termos de Uso explicam como.
 >
 > AVISO
 > O SimpleFinan é uma ferramenta de organização. Os cálculos são informativos, feitos com base nos dados informados, e não são recomendação de investimento. Rentabilidade passada e estimativas não garantem resultado futuro.

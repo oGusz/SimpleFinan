@@ -73,7 +73,7 @@ export function ConsentPrompt() {
             Permitir
           </Button>
           <Button variant="secondary" className="flex-1" onClick={() => choose(false)}>
-            Agora não
+            Recusar
           </Button>
         </div>
       </div>

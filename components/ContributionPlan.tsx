@@ -510,7 +510,7 @@ export function ContributionPlan({ assets }: { assets: Asset[] }) {
                     <dd className={cn('text-sm font-bold', (item.value ?? 0) < 0 ? 'text-rose-400' : 'text-white')}>
                       {formatPercent(item.value, { signed: true })}
                     </dd>
-                    {item.note && <dd className="text-[11px] text-slate-500">{item.note}</dd>}
+                    {item.note && <dd className="text-[11px] text-slate-400">{item.note}</dd>}
                   </div>
                 ))}
             </dl>

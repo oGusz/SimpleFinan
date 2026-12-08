@@ -5,6 +5,22 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { deletePluggyItem, getPluggyApiKey } from '@/lib/pluggy/server'
 import { isMissingTableError } from '@/lib/finance-insights'
 import { consumeRateLimit, rateLimitKey } from '@/lib/rate-limit'
+import { decryptAmount } from '@/lib/salary-crypto'
+
+/** O salário fica cifrado no banco: a cópia entrega o número, que é o dado da pessoa. */
+function readableSalaryRows(rows: unknown[], userId: string) {
+  return rows.map((row) => {
+    const { salary_encrypted, extra_income_encrypted, ...rest } = row as Record<string, unknown>
+    const decrypt = (value: unknown) => {
+      try {
+        return decryptAmount(typeof value === 'string' ? value : null, userId)
+      } catch {
+        return null
+      }
+    }
+    return { ...rest, salary: decrypt(salary_encrypted), extra_income: decrypt(extra_income_encrypted) }
+  })
+}
 
 // synced_bills fica de fora de propósito: cai por cascata, e a tabela vem de uma migração
 // que pode não ter sido aplicada, o que abortaria a exclusão.
@@ -32,6 +48,16 @@ const EXPORT_TABLES: { table: string; orderBy: string[] }[] = [
   { table: 'synced_bills', orderBy: ['id'] },
   { table: 'subscriptions', orderBy: ['user_id'] },
   { table: 'feature_waitlist', orderBy: ['feature'] },
+  { table: 'bill_skips', orderBy: ['id'] },
+  { table: 'salary_profiles', orderBy: ['user_id'] },
+  { table: 'portfolio_snapshots', orderBy: ['source', 'day'] },
+  { table: 'price_alerts', orderBy: ['id'] },
+  { table: 'user_achievements', orderBy: ['code'] },
+  { table: 'user_challenges', orderBy: ['month'] },
+  { table: 'push_tokens', orderBy: ['token'] },
+  { table: 'consent_records', orderBy: ['id'] },
+  { table: 'credit_cards', orderBy: ['id'] },
+  { table: 'card_purchases', orderBy: ['id'] },
 ]
 const EXPORT_PAGE_SIZE = 1000
 const EXPORT_MAX_PER_HOUR = 5
@@ -175,12 +201,42 @@ export async function exportMyData(): Promise<{ json: string; error?: undefined 
         rows.push(...(data ?? []))
         if (!data || data.length < EXPORT_PAGE_SIZE) break
       }
-      tables[table] = rows
+      tables[table] = table === 'salary_profiles' ? readableSalaryRows(rows, user.id) : rows
     }
+
+    // O registro de envios não tem leitura pelo app (RLS sem política): lido pelo servidor, só desta conta.
+    const { data: sentNotifications, error: logError } = await createAdminClient()
+      .from('notification_log')
+      .select('kind, ref, sent_at')
+      .eq('user_id', user.id)
+      .order('sent_at')
+      .limit(5000)
+    if (logError && !isMissingTableError(logError)) throw logError
+    tables.notification_log = sentNotifications ?? []
 
     return {
       json: JSON.stringify(
-        { exported_at: new Date().toISOString(), account: { id: user.id, email: user.email ?? null }, ...tables },
+        {
+          exported_at: new Date().toISOString(),
+          account: {
+            id: user.id,
+            email: user.email ?? null,
+            created_at: user.created_at ?? null,
+            last_sign_in_at: user.last_sign_in_at ?? null,
+            sign_in_providers: user.app_metadata?.providers ?? null,
+            // Nome, foto e preferências (lembretes, métricas) que a pessoa escolheu.
+            profile: user.user_metadata ?? {},
+            consents: {
+              terms_version: user.app_metadata?.terms_version ?? null,
+              privacy_version: user.app_metadata?.privacy_version ?? null,
+              terms_accepted_at: user.app_metadata?.terms_accepted_at ?? null,
+              adult_confirmed_at: user.app_metadata?.adult_confirmed_at ?? null,
+              marketing_opt_in: user.app_metadata?.marketing_opt_in ?? null,
+              marketing_updated_at: user.app_metadata?.marketing_updated_at ?? null,
+            },
+          },
+          ...tables,
+        },
         null,
         2,
       ),

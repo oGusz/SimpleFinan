@@ -6,12 +6,13 @@ import { Check, Crown, SlidersHorizontal } from 'lucide-react'
 
 import { cancelFreeTrial, startFreeTrial } from '@/app/actions/subscription'
 import { BackButton } from '@/components/back-button'
+import { LegalFooter } from '@/components/legal-footer'
 import { ConfirmDialog } from '@/components/ui/modal'
 import { useAppMode } from '@/context/AppModeContext'
 import { track } from '@/lib/analytics'
 import { formatDate } from '@/lib/format'
 import { isNativeApp, onNativeEvent, postToNative, type NativePackage } from '@/lib/native-bridge'
-import { MAX_CONNECTED_BANKS, TRIAL_DAYS } from '@/lib/plans'
+import { MAX_CONNECTED_BANKS, storeManageUrl, TRIAL_DAYS } from '@/lib/plans'
 import { OPEN_FINANCE_ENABLED } from '@/lib/features'
 import { safeSessionGet, safeSessionSet } from '@/lib/safe-storage'
 import { createClient } from '@/lib/supabase/client'
@@ -413,7 +414,10 @@ export default function PlanosPage() {
           {selected && (
             <p className="text-xs leading-relaxed text-slate-400">
               Renova automaticamente por {selected.priceString}{selectedPeriod ? `/${selectedPeriod}` : ''} até ser
-              cancelada. Cancele na App Store ou no Google Play com pelo menos 24 h de antecedência.
+              cancelada. O valor mostrado é o total cobrado pela loja, sem taxa adicional. Cancele na App Store ou no
+              Google Play com pelo menos 24 h de antecedência; avisamos por e-mail antes de cada renovação. Desistiu em até 7
+              dias da compra? Veja como pedir o reembolso nos{' '}
+              <Link href="/termos#arrependimento" className="underline">Termos de Uso</Link>.
             </p>
           )}
 
@@ -464,7 +468,22 @@ export default function PlanosPage() {
     }
 
     if (confirmed) {
-      return <Link href={OPEN_FINANCE_ENABLED ? '/open-finance' : '/extrato'} className={PRIMARY_BUTTON}>{OPEN_FINANCE_ENABLED ? 'Gerenciar bancos conectados' : 'Importar extrato'}</Link>
+      const manageLink = subscription?.provider === 'revenuecat' ? storeManageUrl(subscription.store) : null
+      return (
+        <div className="space-y-2">
+          <Link href={OPEN_FINANCE_ENABLED ? '/open-finance' : '/extrato'} className={PRIMARY_BUTTON}>{OPEN_FINANCE_ENABLED ? 'Gerenciar bancos conectados' : 'Importar extrato'}</Link>
+          {manageLink && (
+            <a
+              href={manageLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-700 text-sm font-medium text-slate-200"
+            >
+              Cancelar ou gerenciar assinatura
+            </a>
+          )}
+        </div>
+      )
     }
 
     // Sem saber o plano, oferecer compra ou teste poderia cobrar quem já assina.
@@ -595,11 +614,7 @@ export default function PlanosPage() {
           </p>
         )}
 
-        <p className="text-center text-xs text-slate-400">
-          <Link href="/termos" className="inline-block py-3 underline">Termos de Uso</Link>
-          {' · '}
-          <Link href="/privacidade" className="inline-block py-3 underline">Política de Privacidade</Link>
-        </p>
+        <LegalFooter />
       </section>
 
       <section className="space-y-4 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5">
