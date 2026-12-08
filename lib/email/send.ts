@@ -25,7 +25,7 @@ export async function sendEmail(
   const link = unsubscribe ? unsubscribeUrl(getAppUrl(), unsubscribe.userId, unsubscribe.scope) : null
   const html = message.html.replace(
     UNSUBSCRIBE_MARK,
-    link ? ` Ou <a href="${escapeHtml(link)}" style="color:#64748b">descadastre-se com um toque</a>.` : '',
+    link ? ` Ou <a href="${escapeHtml(link)}" style="color:#5B6B63">descadastre-se com um toque</a>.` : '',
   )
   const headers = link ? { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined
 

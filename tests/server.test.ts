@@ -693,7 +693,7 @@ describe('rotina diária', () => {
       expect(body.html).toContain('Fatura Cartão Aberta')
       expect(body.html).toContain('Fatura Cartão Parcial')
       // Do parcial, cobra só o que falta: R$ 300,00 dos R$ 500,00.
-      expect(body.html).toMatch(/Cartão Parcial<?[^<]*300,00/)
+      expect(body.html.match(/Cartão Parcial[\s\S]*?R\$\s*([\d.]+,\d{2})/)?.[1]).toBe('300,00')
       expect(body.html).not.toContain('Cartão Paga')
       expect(body.html).not.toContain('Cartão Vencida')
       expect(db.tables.notification_log.map((row) => row.kind)).toEqual(['card_bill_due', 'card_bill_due'])
