@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { Loader2, Plus } from 'lucide-react'
+import { CategoryPicker, HERO_AMOUNT_CLASS, RecurringSwitch } from '@/components/bills/bill-form-parts'
 import { mutate } from 'swr'
 import { createBill } from '@/app/actions/bills'
 import { BILL_CATEGORIES, DEFAULT_BILL_CATEGORY } from '@/components/bills/EditBillModal'
@@ -55,6 +56,7 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
   const isOpen = open ?? internalOpen
 
   const [amount, setAmount] = useState<number | null>(null)
+  const [recurring, setRecurring] = useState(false)
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -69,6 +71,7 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
   // Os demais campos somem com o painel. Só estes vivem aqui fora dele.
   const resetForm = () => {
     setAmount(null)
+    setRecurring(false)
     setErrors({})
     setFormError(null)
   }
@@ -165,6 +168,22 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
             </p>
           )}
 
+          {/* O valor vem primeiro e grande: é o que a pessoa mais confere ao salvar. */}
+          <Field label="Quanto é?" error={errors.amount}>
+            {({ id, describedBy, invalid }) => (
+              <MoneyInput
+                id={id}
+                name="amount"
+                value={amount}
+                onValueChange={setAmount}
+                required
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
+                className={HERO_AMOUNT_CLASS}
+              />
+            )}
+          </Field>
+
           <Field label="Nome da conta" error={errors.title}>
             {({ id, describedBy, invalid }) => (
               <input
@@ -181,59 +200,24 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
             )}
           </Field>
 
-          <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
-            <Field label="Valor" error={errors.amount} className="min-w-0">
-              {({ id, describedBy, invalid }) => (
-                <MoneyInput
-                  id={id}
-                  name="amount"
-                  value={amount}
-                  onValueChange={setAmount}
-                  required
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid}
-                />
-              )}
-            </Field>
-
-            <Field label="Vencimento" error={errors.dueDate} className="min-w-0">
-              {({ id, describedBy, invalid }) => (
-                <input
-                  id={id}
-                  type="date"
-                  name="due_date"
-                  required
-                  defaultValue={todayInBrazil()}
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid}
-                  className={fieldControlClass}
-                />
-              )}
-            </Field>
-          </div>
-
-          <Field label="Categoria">
-            {({ id, describedBy }) => (
-              <select
+          <Field label="Vencimento" error={errors.dueDate}>
+            {({ id, describedBy, invalid }) => (
+              <input
                 id={id}
-                name="category"
-                defaultValue={DEFAULT_BILL_CATEGORY}
+                type="date"
+                name="due_date"
+                required
+                defaultValue={todayInBrazil()}
                 aria-describedby={describedBy}
+                aria-invalid={invalid}
                 className={fieldControlClass}
-              >
-                {BILL_CATEGORIES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+              />
             )}
           </Field>
 
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-200">
-            <input type="checkbox" name="is_recurring" className="size-5 shrink-0 accent-emerald-500" />
-            Repetir todo mês
-          </label>
+          <CategoryPicker categories={BILL_CATEGORIES} defaultValue={DEFAULT_BILL_CATEGORY} />
+
+          <RecurringSwitch value={recurring} onChange={setRecurring} htmlName="is_recurring" />
         </form>
       </Modal>
     </>

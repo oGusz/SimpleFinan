@@ -44,24 +44,32 @@ function summarize(bills: SummaryBill[]) {
 export function SummaryBar({ bills, patrimonio, footnote }: SummaryBarProps) {
   const { toPay, paid, unconfirmed } = summarize(bills)
 
-  const items = [
-    { label: 'A pagar', value: toPay, className: 'text-amber-400' },
+  const secondary = [
     { label: 'Pago', value: paid, className: 'text-emerald-400' },
     { label: 'Patrimônio', value: patrimonio, className: 'text-slate-100' },
   ]
 
   return (
-    <div className="flex flex-col gap-2">
-      <dl className="grid grid-cols-3 gap-3">
-        {items.map(({ label, value, className }) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-xs text-slate-400">{label}</dt>
-            {/* Valor grande quebra de linha: dinheiro cortado no meio seria lido errado. */}
-            <dd className={`mt-0.5 text-sm font-semibold tabular-nums [overflow-wrap:anywhere] ${className}`}>
-              {value === null ? formatBRL(value) : <AnimatedNumber value={value} format={formatBRL} />}
-            </dd>
-          </div>
-        ))}
+    <div className="flex flex-col gap-3">
+      <dl className="flex flex-col gap-4">
+        {/* O que falta pagar é o número do mês: fica em destaque, como o cartão de saldo do Astryx. */}
+        <div className="min-w-0">
+          <dt className="text-sm font-medium text-slate-300">A pagar no mês</dt>
+          {/* Valor grande quebra de linha: dinheiro cortado no meio seria lido errado. */}
+          <dd className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-300 tabular-nums [overflow-wrap:anywhere]">
+            <AnimatedNumber value={toPay} format={formatBRL} />
+          </dd>
+        </div>
+        <div className="grid grid-cols-2 gap-3 border-t border-slate-700/60 pt-3">
+          {secondary.map(({ label, value, className }) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs text-slate-400">{label}</dt>
+              <dd className={`mt-0.5 text-base font-semibold tabular-nums [overflow-wrap:anywhere] ${className}`}>
+                {value === null ? formatBRL(value) : <AnimatedNumber value={value} format={formatBRL} />}
+              </dd>
+            </div>
+          ))}
+        </div>
       </dl>
 
       {unconfirmed > 0 && (

@@ -42,12 +42,16 @@ const matches = (pathname: string, route: string) =>
   route === '/' ? pathname === '/' : pathname === route || pathname.startsWith(`${route}/`)
 
 const ITEM_CLASS =
-  'relative flex h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl text-[11px] leading-[14px] transition-transform active:scale-95'
+  'relative flex h-12 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[13px] transition-transform active:scale-95'
 
-// Botão central redondo, saltado acima da barra. O anel na cor do fundo recorta a barra em volta dele.
+// Botão central redondo dentro da barra, na cor da marca.
 const FAB_CLASS =
-  'pointer-events-auto -mt-7 flex size-14 cursor-pointer items-center justify-center rounded-full bg-emerald-500 text-slate-950 shadow-[0_0_0_5px_var(--background),0_10px_24px_oklch(0.74_0.165_160/0.35)] transition-transform active:scale-90'
+  'pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-[0_6px_18px_oklch(0.74_0.165_160/0.35)] transition-transform active:scale-90'
 
+/**
+ * Aba no estilo do Astryx: a ativa vira uma pílula clara com ícone e nome; as outras mostram só o ícone.
+ * O nome das outras continua para leitores de tela.
+ */
 function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
   href: string
   label: string
@@ -59,30 +63,25 @@ function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(ITEM_CLASS, active ? 'font-semibold text-emerald-400' : 'font-medium text-slate-300 hover:text-white')}
+      className={cn(ITEM_CLASS, active ? 'font-semibold text-slate-950' : 'w-11 font-medium text-slate-300 hover:text-white max-[380px]:w-10 max-[380px]:min-w-10')}
     >
-      {/* A pílula fica só atrás do ícone e desliza da aba anterior até a nova, como nos apps nativos. */}
-      <span className="relative flex h-7 w-12 items-center justify-center">
-        {active && (
-          <motion.span
-            layoutId="bottom-nav-pill"
-            transition={SPRING}
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-emerald-500/15"
-          />
-        )}
+      {active && (
         <motion.span
-          className="relative flex"
-          animate={active ? { y: [0, -3, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
-        >
+          layoutId="bottom-nav-pill"
+          transition={SPRING}
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full bg-slate-100"
+        />
+      )}
+      <motion.span layout="position" transition={SPRING} className="relative flex items-center gap-1 px-2.5 max-[380px]:px-2">
+        <span className="relative flex">
           <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
           {badge > 0 && (
             <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2.5 rounded-full border-2 border-slate-900 bg-amber-400" />
           )}
-        </motion.span>
-      </span>
-      <span className="relative">{label}</span>
+        </span>
+        <span className={active ? 'whitespace-nowrap' : 'sr-only'}>{label}</span>
+      </motion.span>
       {badge > 0 && <span className="sr-only">, {badge === 1 ? '1 comunicado novo' : `${badge} comunicados novos`}</span>}
     </Link>
   )
@@ -121,33 +120,34 @@ export function BottomNav() {
     <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-50 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <nav
         aria-label="Navegação principal"
-        className="pointer-events-auto flex h-16 w-full max-w-md items-center justify-between gap-0.5 rounded-3xl border border-slate-800/90 bg-slate-900/90 px-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+        className="pointer-events-auto grid h-16 w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-0.5 rounded-full border border-slate-700/60 bg-slate-900/85 px-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
       >
-        {renderItems(LEFT_ITEMS)}
+        {/* Três colunas: os lados dividem o espaço igual, então o botão do meio fica sempre no centro. */}
+        <div className="flex min-w-0 items-center justify-around">{renderItems(LEFT_ITEMS)}</div>
 
         {/* O plano ainda carregando decide o item central: evita mostrar Adicionar e trocar por Bancos. */}
         {loading ? (
-          <span aria-hidden="true" className={cn(ITEM_CLASS, 'cursor-default active:scale-100')} />
+          <span aria-hidden="true" className="size-12 shrink-0" />
         ) : isOpenFinance ? (
-          <div className="flex h-14 flex-1 items-start justify-center">
+          <div className="flex shrink-0 items-center justify-center">
             <Link
               href="/open-finance"
               aria-label="Bancos"
               aria-current={banksActive ? 'page' : undefined}
               className={FAB_CLASS}
             >
-              <Zap className="size-7" strokeWidth={2.4} aria-hidden="true" />
+              <Zap className="size-6" strokeWidth={2.4} aria-hidden="true" />
             </Link>
           </div>
         ) : (
-          <div className="flex h-14 flex-1 items-start justify-center">
+          <div className="flex shrink-0 items-center justify-center">
             <button type="button" onClick={openSheet} aria-label="Adicionar" className={FAB_CLASS}>
-              <Plus className="size-7" strokeWidth={2.6} aria-hidden="true" />
+              <Plus className="size-6" strokeWidth={2.6} aria-hidden="true" />
             </button>
           </div>
         )}
 
-        {renderItems(RIGHT_ITEMS)}
+        <div className="flex min-w-0 items-center justify-around">{renderItems(RIGHT_ITEMS)}</div>
       </nav>
     </div>
   )

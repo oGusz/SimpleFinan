@@ -45,13 +45,13 @@ function getDueBadge(bill: Bill, today: string) {
 
   if (dueDate < today) {
     if (!isOverdueCapable(bill)) return null
-    return { label: 'Atrasado', className: 'bg-rose-500/10 text-rose-400 border-rose-500/20', icon: AlertCircle }
+    return { label: 'Atrasado', className: 'bg-rose-500/15 text-rose-300', icon: AlertCircle }
   }
   if (dueDate === today) {
-    return { label: 'Vence hoje', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20', icon: Clock }
+    return { label: 'Vence hoje', className: 'bg-amber-500/15 text-amber-300', icon: Clock }
   }
   if (dueDate === addDays(today, 1)) {
-    return { label: 'Vence amanhã', className: 'bg-sky-500/10 text-sky-400 border-sky-500/20', icon: Clock }
+    return { label: 'Vence amanhã', className: 'bg-sky-500/15 text-sky-300', icon: Clock }
   }
   return null
 }
@@ -245,7 +245,7 @@ export function UpcomingPayments({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <CalendarCheck className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <h3 className="truncate text-sm font-bold tracking-tight text-white">{title}</h3>
+            <h3 className="truncate font-display text-lg font-semibold tracking-tight text-white">{title}</h3>
           </div>
           {badge && (
             <span className="shrink-0 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-slate-300">
@@ -379,7 +379,7 @@ export function UpcomingPayments({
                           </span>
                           {dueBadge && (
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${dueBadge.className}`}
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${dueBadge.className}`}
                             >
                               <dueBadge.icon className="size-3" aria-hidden="true" />
                               {dueBadge.label}
