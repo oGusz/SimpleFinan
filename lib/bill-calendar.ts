@@ -8,6 +8,7 @@ export interface CalendarBill {
   read_only?: boolean
   title?: string | null
   category?: string | null
+  amount?: number | string | null
 }
 
 /** Cor da bolinha do dia: o pior caso do dia é o que aparece. */
@@ -54,6 +55,8 @@ export interface CalendarDay {
   icon: BillIconKey
   /** Domínio da empresa dessa conta, para mostrar o logo; null quando não é empresa conhecida. */
   brand: string | null
+  /** Soma dos valores das contas do dia, pagas ou não: é o peso do dia no mês. */
+  total: number
 }
 
 /** Agrupa as contas por dia de vencimento, com a contagem, a cor e o ícone de cada dia. */
@@ -63,11 +66,13 @@ export function summarizeByDay(bills: CalendarBill[], today: string): Map<string
     const dueDay = dueDayOf(bill)
     if (!dueDay) continue
     const status = billDayStatus(bill, today)
+    const amount = Math.max(0, Number(bill.amount) || 0)
     const current = days.get(dueDay)
     if (!current) {
-      days.set(dueDay, { count: 1, status, icon: billIconKey(bill), brand: billBrandDomain(bill.title) })
+      days.set(dueDay, { count: 1, status, icon: billIconKey(bill), brand: billBrandDomain(bill.title), total: amount })
     } else {
       current.count += 1
+      current.total += amount
       const brand = billBrandDomain(bill.title)
       const worse = STATUS_WEIGHT[status] > STATUS_WEIGHT[current.status]
       // Com a mesma situação, o logo de uma empresa diz mais que um ícone genérico.
@@ -80,4 +85,25 @@ export function summarizeByDay(bills: CalendarBill[], today: string): Map<string
     }
   }
   return days
+}
+
+/** Faixa de calor do dia no termômetro: 0 sem contas, 1 leve, 2 médio, 3 pesado. */
+export type HeatLevel = 0 | 1 | 2 | 3
+
+/**
+ * Peso de cada dia comparado com o dia mais pesado do mês. Assim as semanas apertadas
+ * aparecem de relance, sem depender de renda cadastrada.
+ */
+export function heatByDay(days: Map<string, CalendarDay>): Map<string, HeatLevel> {
+  const heaviest = Math.max(0, ...Array.from(days.values(), (day) => day.total))
+  const levels = new Map<string, HeatLevel>()
+  for (const [key, day] of days) {
+    if (heaviest <= 0 || day.total <= 0) {
+      levels.set(key, 1)
+      continue
+    }
+    const share = day.total / heaviest
+    levels.set(key, share > 2 / 3 ? 3 : share > 1 / 3 ? 2 : 1)
+  }
+  return levels
 }

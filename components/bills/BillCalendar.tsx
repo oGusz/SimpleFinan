@@ -3,8 +3,8 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { BrandLogo, iconForKey } from '@/components/bills/BillIcon'
-import { buildMonthGrid, summarizeByDay, type CalendarBill, type DayStatus } from '@/lib/bill-calendar'
-import { plural } from '@/lib/format'
+import { buildMonthGrid, heatByDay, summarizeByDay, type CalendarBill, type DayStatus, type HeatLevel } from '@/lib/bill-calendar'
+import { formatBRL, plural } from '@/lib/format'
 
 const WEEKDAYS = [
   { short: 'D', long: 'domingo' },
@@ -45,6 +45,21 @@ const STATUS_LABEL: Record<DayStatus, string> = {
   paid: 'tudo pago',
 }
 
+// Termômetro: o fundo do dia esquenta no tom Moeda conforme o peso das contas.
+const HEAT_CLASS: Record<HeatLevel, string> = {
+  0: '',
+  1: 'bg-[#FFC857]/[0.10]',
+  2: 'bg-[#FFC857]/[0.24]',
+  3: 'bg-[#FFC857]/[0.42]',
+}
+
+const HEAT_LABEL: Record<HeatLevel, string> = {
+  0: '',
+  1: 'dia leve',
+  2: 'dia médio',
+  3: 'dia pesado',
+}
+
 const LEGEND: DayStatus[] = ['paid', 'upcoming', 'attention', 'overdue']
 const LEGEND_LABEL: Record<DayStatus, string> = {
   paid: 'Pago',
@@ -66,6 +81,7 @@ interface BillCalendarProps {
 export function BillCalendar({ year, month, bills, today, selectedDay, onSelectDay }: BillCalendarProps) {
   const weeks = useMemo(() => buildMonthGrid(year, month), [year, month])
   const days = useMemo(() => summarizeByDay(bills, today), [bills, today])
+  const heat = useMemo(() => heatByDay(days), [days])
 
   return (
     <div className="flex flex-col gap-2">
@@ -90,6 +106,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
               const isToday = day === today
               const isSelected = day === selectedDay
               const dayNumber = Number(day.slice(8, 10))
+              const heatLevel = heat.get(day) ?? 0
               const Icon = summary ? iconForKey(summary.icon) : null
               // Sem logo, o ícone vai num círculo do mesmo tamanho, com o anel da situação do dia.
               const genericIcon =
@@ -106,7 +123,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                   </span>
                 ) : null
               const label = summary
-                ? `Dia ${dayNumber}: ${plural(summary.count, 'conta', 'contas')}, ${STATUS_LABEL[summary.status]}`
+                ? `Dia ${dayNumber}: ${plural(summary.count, 'conta', 'contas')}, ${formatBRL(summary.total)}, ${HEAT_LABEL[heatLevel]}, ${STATUS_LABEL[summary.status]}`
                 : `Dia ${dayNumber}: sem contas`
 
               return (
@@ -122,9 +139,9 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                       isSelected
                         ? 'bg-emerald-500 font-bold text-slate-950'
                         : isToday
-                          ? 'border border-emerald-500/60 font-bold text-white'
+                          ? `border border-emerald-500/60 font-bold text-white ${HEAT_CLASS[heatLevel]}`
                           : summary
-                            ? 'font-semibold text-slate-100 hover:bg-slate-800/60'
+                            ? `font-semibold text-slate-100 hover:brightness-125 ${HEAT_CLASS[heatLevel]}`
                             : 'text-slate-400 hover:bg-slate-800/40'
                     }`}
                   >
@@ -155,6 +172,14 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
             })}
           </div>
         ))}
+      </div>
+
+      <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400" aria-hidden="true">
+        <span>Dia leve</span>
+        {([1, 2, 3] as const).map((level) => (
+          <span key={level} className={`h-2.5 w-5 rounded-[4px] ring-1 ring-slate-700/60 ${HEAT_CLASS[level]}`} />
+        ))}
+        <span>Dia pesado</span>
       </div>
 
       <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400" aria-label="Legenda">

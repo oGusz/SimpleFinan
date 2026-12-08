@@ -95,7 +95,10 @@ function GoalItem({
       }
       setAdding(false)
       setAmount(null)
-      toast({ message: 'Aporte registrado.', kind: 'success' })
+      toast({
+        message: !isCompleted && target > 0 && current + amount >= target ? 'Meta conquistada! Virou árvore 🌳' : 'Guardado! Sua meta cresceu 🌱',
+        kind: 'success',
+      })
       refreshGamification()
       onChanged()
     } catch {
@@ -235,8 +238,8 @@ export function FinancialGoalsSection({ goals: allGoals, onRefresh, compact = fa
     return (
       <EmptyState
         icon={Target}
-        title="Nenhuma meta ainda"
-        description="Defina um objetivo e acompanhe quanto já guardou."
+        title="Toda sobra começa num broto 🌱"
+        description="Crie uma meta e veja ela crescer a cada real guardado."
         actionLabel="Criar meta"
         onAction={() => openQuickAdd('goal')}
       />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billDayStatus, buildMonthGrid, summarizeByDay } from '@/lib/bill-calendar'
+import { billDayStatus, buildMonthGrid, heatByDay, summarizeByDay } from '@/lib/bill-calendar'
 import { billIconKey } from '@/lib/bill-icons'
 import { BRAND_DOMAINS, billBrandDomain, brandMonogram } from '@/lib/bill-brands'
 
@@ -55,8 +55,8 @@ describe('summarizeByDay', () => {
       ],
       '2026-12-10',
     )
-    expect(days.get('2026-12-05')).toEqual({ count: 2, status: 'overdue', icon: 'car', brand: null })
-    expect(days.get('2026-12-15')).toEqual({ count: 1, status: 'paid', icon: 'water', brand: null })
+    expect(days.get('2026-12-05')).toEqual({ count: 2, status: 'overdue', icon: 'car', brand: null, total: 0 })
+    expect(days.get('2026-12-15')).toEqual({ count: 1, status: 'paid', icon: 'water', brand: null, total: 0 })
     expect(days.size).toBe(2)
   })
 })
@@ -153,5 +153,31 @@ describe('brandMonogram', () => {
   it('a Vivo usa selo próprio, nítido; as demais usam imagem', () => {
     expect(brandMonogram('vivo.com.br')).toMatchObject({ text: 'vivo' })
     expect(brandMonogram('ifood.com.br')).toBeNull()
+  })
+})
+
+describe('heatByDay', () => {
+  const today = '2026-12-01'
+  it('compara cada dia com o mais pesado do mês', () => {
+    const days = summarizeByDay(
+      [
+        { due_date: '2026-12-05', status: 'pending', amount: 1200 },
+        { due_date: '2026-12-10', status: 'pending', amount: 500 },
+        { due_date: '2026-12-10', status: 'paid', amount: 200 },
+        { due_date: '2026-12-20', status: 'pending', amount: 90 },
+      ],
+      today,
+    )
+    expect(days.get('2026-12-10')?.total).toBe(700)
+    const heat = heatByDay(days)
+    expect(heat.get('2026-12-05')).toBe(3)
+    expect(heat.get('2026-12-10')).toBe(2)
+    expect(heat.get('2026-12-20')).toBe(1)
+    expect(heat.get('2026-12-21')).toBeUndefined()
+  })
+
+  it('sem valores, todo dia com conta fica leve', () => {
+    const heat = heatByDay(summarizeByDay([{ due_date: '2026-12-05', status: 'pending' }], today))
+    expect(heat.get('2026-12-05')).toBe(1)
   })
 })

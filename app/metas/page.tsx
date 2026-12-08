@@ -208,9 +208,9 @@ export default function MetasPage() {
       )
       toast({
         message: reachesTarget
-          ? `Meta conquistada! ${goal.title} chegou a 100%.`
+          ? `Meta conquistada! ${goal.title} virou árvore 🌳`
           : delta > 0
-            ? 'Valor adicionado à meta.'
+            ? 'Guardado! Sua meta cresceu 🌱'
             : 'Valor retirado da meta.',
         kind: 'success',
       })
@@ -370,14 +370,14 @@ export default function MetasPage() {
             filterTab === 'completed' ? (
               <EmptyState
                 icon={CheckCircle2}
-                title="Nenhuma meta concluída ainda"
-                description="Quando uma meta chegar ao valor alvo, ela aparece aqui."
+                title="A primeira árvore ainda está crescendo"
+                description="Quando uma meta chegar ao valor alvo, ela aparece aqui para comemorar."
               />
             ) : (
               <EmptyState
                 icon={Sparkles}
-                title="Nenhuma meta em curso"
-                description="Todas as suas metas foram concluídas."
+                title="Todas as metas concluídas 🎉"
+                description="Que tal plantar a próxima?"
               />
             )
           ) : (

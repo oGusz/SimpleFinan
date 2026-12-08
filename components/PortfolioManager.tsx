@@ -857,7 +857,7 @@ export default function PortfolioManager({ readOnly = false }: PortfolioManagerP
       {isEmpty && (
         <EmptyState
           icon={TrendingUp}
-          title="Nenhum investimento cadastrado"
+          title="Sua carteira está esperando o primeiro investimento"
           description="Adicione ações, FIIs, Tesouro, CDB e outros para acompanhar seu patrimônio."
           actionLabel="Adicionar investimento"
           onAction={() => setAddOpen(true)}
