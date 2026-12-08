@@ -58,7 +58,7 @@ export function PasswordInput({
 
   return (
     <div className="relative flex items-center">
-      <Lock aria-hidden="true" className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+      <Lock aria-hidden="true" className="absolute left-4 h-4 w-4 text-slate-400 pointer-events-none" />
       <input
         id={id}
         name={name}
@@ -71,14 +71,14 @@ export function PasswordInput({
         autoCorrect="off"
         spellCheck={false}
         aria-describedby={describedBy}
-        className="w-full h-12 rounded-xl bg-slate-950/60 border border-slate-700 pl-10 pr-12 text-base text-foreground placeholder:text-slate-400 hover:border-slate-600 focus:border-emerald-400 transition-colors"
+        className="w-full h-13 rounded-2xl bg-slate-800 border border-transparent pl-11 pr-12 text-base text-foreground placeholder:text-slate-400 hover:bg-slate-700/80 focus:border-emerald-400 transition-colors"
       />
       <button
         type="button"
         onClick={() => setVisible((current) => !current)}
         aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${toggleSubject}`}
         aria-pressed={visible}
-        className="absolute right-0 flex h-12 w-12 items-center justify-center rounded-xl text-slate-400 hover:text-slate-200 transition-colors"
+        className="absolute right-0 flex h-13 w-12 items-center justify-center rounded-2xl text-slate-400 hover:text-slate-200 transition-colors"
       >
         {visible ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
       </button>

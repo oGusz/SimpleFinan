@@ -248,7 +248,7 @@ export function FinancialGoalsSection({ goals: allGoals, onRefresh, compact = fa
     return (
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-base font-semibold text-slate-100">Meta mais próxima</h2>
+          <h2 className="font-display text-lg font-semibold text-slate-100">Meta mais próxima</h2>
           <Link
             href="/metas"
             className="-mr-2 inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-emerald-400 hover:text-emerald-300"
@@ -277,7 +277,7 @@ export function FinancialGoalsSection({ goals: allGoals, onRefresh, compact = fa
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
             <Target className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="min-w-0 font-display text-base font-semibold text-slate-100">Metas financeiras</h2>
+          <h2 className="min-w-0 font-display text-lg font-semibold text-slate-100">Metas financeiras</h2>
         </div>
 
         <div className="flex w-full flex-wrap items-center justify-between gap-3">

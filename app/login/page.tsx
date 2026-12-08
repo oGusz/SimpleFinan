@@ -19,7 +19,7 @@ import { mutate as clearCache } from 'swr'
 import { Mail, AlertCircle, Loader2, User } from 'lucide-react'
 
 const INPUT_CLASS =
-  'w-full h-12 rounded-xl bg-slate-950/60 border border-slate-700 pl-10 pr-4 text-base text-foreground placeholder:text-slate-400 hover:border-slate-600 focus:border-emerald-400 transition-colors'
+  'w-full h-13 rounded-2xl bg-slate-800 border border-transparent pl-11 pr-4 text-base text-foreground placeholder:text-slate-400 hover:bg-slate-700/80 focus:border-emerald-400 transition-colors'
 
 // O provedor Apple está desativado no Supabase: o botão só apareceria para dar erro.
 const APPLE_LOGIN_ENABLED = process.env.NEXT_PUBLIC_APPLE_LOGIN_ENABLED === 'true'
@@ -237,7 +237,7 @@ export default function LoginPage() {
       type="button"
       onClick={() => handleOAuth('apple')}
       disabled={loading}
-      className="w-full h-12 flex items-center justify-center gap-3 rounded-xl bg-white text-black text-sm font-semibold hover:bg-slate-100 active:scale-[0.98] transition-all disabled:opacity-50"
+      className="w-full h-13 flex items-center justify-center gap-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-slate-100 active:scale-[0.98] transition-all disabled:opacity-50"
     >
       <svg aria-hidden="true" className="h-4 w-4 fill-current" viewBox="0 0 170 170">
         <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.7-3.04-7.58-7.7-11.64-13.99-6.43-10.02-11.2-21.73-14.31-35.12-3.11-13.39-4.67-25.79-4.67-37.2 0-14.14 3.4-25.96 10.18-35.47 6.79-9.51 15.42-14.38 25.9-14.6 4.9 0 10.42 1.34 16.56 4.02 6.14 2.68 10.11 4.09 11.91 4.24 1.48-.2 5.56-1.63 12.22-4.29 6.67-2.66 12.18-3.83 16.53-3.51 12.12.63 21.63 4.8 28.52 12.51-10.49 6.33-15.63 15.11-15.42 26.33.2 8.78 3.52 16.14 9.97 22.09 6.44 5.95 14.16 9.38 23.14 10.28-2.12 6.32-4.66 12.98-7.61 19.98zm-32.3-108.64c0 7.18-2.67 14.07-8.02 20.67-5.35 6.6-11.83 10.59-19.44 11.98-.32-1.27-.48-2.48-.48-3.63 0-6.97 2.82-13.88 8.46-20.73 5.64-6.85 12.29-10.74 19.94-11.67.11 1.13.16 2.26.16 3.38z" />
@@ -253,8 +253,8 @@ export default function LoginPage() {
         {/* CABEÇALHO */}
         <div className="text-center flex flex-col gap-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo.svg" alt="" className="mx-auto h-12 w-12" />
-          <h1 className="font-display text-2xl font-bold tracking-tight mt-2">SimpleFinan</h1>
+          <img src="/brand/logo.svg" alt="" className="mx-auto h-16 w-16" />
+          <h1 className="font-display text-3xl font-bold tracking-tight mt-3">SimpleFinan</h1>
           <p className="text-xs text-muted-foreground">
             Controle financeiro e investimentos na palma da mão
           </p>
@@ -319,7 +319,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => handleOAuth('google')}
                 disabled={loading}
-                className="w-full h-12 flex items-center justify-center gap-3 rounded-xl bg-slate-800 border border-slate-700/60 text-sm font-semibold hover:bg-slate-700/80 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full h-13 flex items-center justify-center gap-3 rounded-full bg-slate-800 border border-slate-700/60 text-sm font-semibold hover:bg-slate-700/80 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24">
                   <path
@@ -349,7 +349,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => handleOAuth('facebook')}
                 disabled={loading}
-                className="w-full h-12 flex items-center justify-center gap-3 rounded-xl bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/30 text-sm font-semibold hover:bg-[#1877F2]/20 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full h-13 flex items-center justify-center gap-3 rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/30 text-sm font-semibold hover:bg-[#1877F2]/20 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <svg aria-hidden="true" className="h-4 w-4 fill-current" viewBox="0 0 24 24">
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
@@ -376,7 +376,7 @@ export default function LoginPage() {
             <Field label="Nome">
               {({ id }) => (
                 <div className="relative flex items-center">
-                  <User aria-hidden="true" className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                  <User aria-hidden="true" className="absolute left-4 h-4 w-4 text-slate-400 pointer-events-none" />
                   <input
                     id={id}
                     name="name"
@@ -394,7 +394,7 @@ export default function LoginPage() {
           <Field label="E-mail">
             {({ id }) => (
               <div className="relative flex items-center">
-                <Mail aria-hidden="true" className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                <Mail aria-hidden="true" className="absolute left-4 h-4 w-4 text-slate-400 pointer-events-none" />
                 <input
                   ref={emailInput}
                   id={id}
@@ -443,7 +443,7 @@ export default function LoginPage() {
             type="submit"
             disabled={loading || (mode === 'signup' && (!isStrongPassword(password) || !consent.terms || !consent.adult))}
             aria-busy={loading}
-            className="w-full h-12 mt-2 rounded-xl bg-primary font-semibold text-base text-primary-foreground active:scale-[0.98] hover:bg-primary/85 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-13 mt-2 rounded-full bg-primary font-semibold text-base text-primary-foreground active:scale-[0.98] hover:bg-primary/85 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <>

@@ -201,9 +201,9 @@ html {
   --sidebar-accent-foreground: oklch(0.968 0.008 165);
   --sidebar-ring: oklch(0.797 0.164 159.7);
   /* Cartão do Astryx: fundo sólido um degrau acima do fundo e borda bem discreta. */
-  --surface: oklch(0.285 0.012 168);
-  --surface-muted: oklch(0.31 0.012 168);
-  --surface-border: oklch(0.4 0.012 168 / 0.45);
+  --surface: oklch(0.31 0.013 168);
+  --surface-muted: oklch(0.34 0.013 168);
+  --surface-border: oklch(0.42 0.013 168 / 0.35);
 }
 
 @layer base {
@@ -275,10 +275,10 @@ input, select, textarea {
 
 /* Superfície padrão dos cards: mesma borda, fundo e sombra em todas as telas. */
 @utility surface {
-  border-radius: var(--radius-3xl);
+  border-radius: 1.75rem;
   border: 1px solid var(--surface-border);
   background-color: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.5);
 }
 
 /* Resposta ao toque igual em botões e cards clicáveis. */

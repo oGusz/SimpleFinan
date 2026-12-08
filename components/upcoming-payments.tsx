@@ -245,7 +245,7 @@ export function UpcomingPayments({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <CalendarCheck className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <h3 className="truncate font-display text-base font-semibold tracking-tight text-white">{title}</h3>
+            <h3 className="truncate font-display text-lg font-semibold tracking-tight text-white">{title}</h3>
           </div>
           {badge && (
             <span className="shrink-0 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-slate-300">

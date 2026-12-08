@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 /** Aparência padrão dos campos de formulário. */
 export const fieldControlClass =
-  'h-12 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3.5 text-base text-white transition-colors placeholder:text-slate-400 hover:border-slate-600 focus-visible:border-emerald-400 aria-invalid:border-rose-500 disabled:opacity-60'
+  'h-13 w-full rounded-2xl border border-transparent bg-slate-800 px-4 text-base text-white transition-colors placeholder:text-slate-400 hover:bg-slate-700/80 focus-visible:border-emerald-400 aria-invalid:border-rose-500 disabled:opacity-60'
 
 export interface FieldRenderProps {
   id: string
