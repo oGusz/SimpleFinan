@@ -1,7 +1,8 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { CreditCard, Home, Loader2, MoreHorizontal, Plus, ShoppingCart, Tv, type LucideIcon } from 'lucide-react'
+import { Switch } from '@astryxdesign/core/Switch'
 import { mutate } from 'swr'
 import { createBill } from '@/app/actions/bills'
 import { BILL_CATEGORIES, DEFAULT_BILL_CATEGORY } from '@/components/bills/EditBillModal'
@@ -47,6 +48,15 @@ function otherMonthLabel(dueDate: string) {
   return formatMonthYear(year, month)
 }
 
+// Ícone de cada categoria nos botões de escolha.
+const CATEGORY_ICON: Record<string, LucideIcon> = {
+  Moradia: Home,
+  'Cartão de Crédito': CreditCard,
+  Serviços: Tv,
+  Alimentação: ShoppingCart,
+  Outros: MoreHorizontal,
+}
+
 export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSaved }: CreateBillModalProps) {
   const { toast } = useToast()
   const formId = useId()
@@ -55,6 +65,7 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
   const isOpen = open ?? internalOpen
 
   const [amount, setAmount] = useState<number | null>(null)
+  const [recurring, setRecurring] = useState(false)
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -69,6 +80,7 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
   // Os demais campos somem com o painel. Só estes vivem aqui fora dele.
   const resetForm = () => {
     setAmount(null)
+    setRecurring(false)
     setErrors({})
     setFormError(null)
   }
@@ -165,6 +177,22 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
             </p>
           )}
 
+          {/* O valor vem primeiro e grande: é o que a pessoa mais confere ao salvar. */}
+          <Field label="Quanto é?" error={errors.amount}>
+            {({ id, describedBy, invalid }) => (
+              <MoneyInput
+                id={id}
+                name="amount"
+                value={amount}
+                onValueChange={setAmount}
+                required
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
+                className="input-hero h-20 rounded-3xl pl-12 font-display text-4xl font-bold"
+              />
+            )}
+          </Field>
+
           <Field label="Nome da conta" error={errors.title}>
             {({ id, describedBy, invalid }) => (
               <input
@@ -181,59 +209,58 @@ export function CreateBillModal({ open, onOpenChange, hideTrigger = false, onSav
             )}
           </Field>
 
-          <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
-            <Field label="Valor" error={errors.amount} className="min-w-0">
-              {({ id, describedBy, invalid }) => (
-                <MoneyInput
-                  id={id}
-                  name="amount"
-                  value={amount}
-                  onValueChange={setAmount}
-                  required
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid}
-                />
-              )}
-            </Field>
-
-            <Field label="Vencimento" error={errors.dueDate} className="min-w-0">
-              {({ id, describedBy, invalid }) => (
-                <input
-                  id={id}
-                  type="date"
-                  name="due_date"
-                  required
-                  defaultValue={todayInBrazil()}
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid}
-                  className={fieldControlClass}
-                />
-              )}
-            </Field>
-          </div>
-
-          <Field label="Categoria">
-            {({ id, describedBy }) => (
-              <select
+          <Field label="Vencimento" error={errors.dueDate}>
+            {({ id, describedBy, invalid }) => (
+              <input
                 id={id}
-                name="category"
-                defaultValue={DEFAULT_BILL_CATEGORY}
+                type="date"
+                name="due_date"
+                required
+                defaultValue={todayInBrazil()}
                 aria-describedby={describedBy}
+                aria-invalid={invalid}
                 className={fieldControlClass}
-              >
-                {BILL_CATEGORIES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+              />
             )}
           </Field>
 
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-200">
-            <input type="checkbox" name="is_recurring" className="size-5 shrink-0 accent-emerald-500" />
-            Repetir todo mês
-          </label>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1.5 text-sm font-semibold text-slate-100">Categoria</legend>
+            <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-5">
+              {BILL_CATEGORIES.map((item) => {
+                const Icon = CATEGORY_ICON[item.value] ?? MoreHorizontal
+                return (
+                  <label
+                    key={item.value}
+                    className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-transparent bg-slate-800 px-1 py-2 text-center text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700/80 has-checked:border-emerald-400 has-checked:bg-emerald-500/15 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-emerald-400"
+                  >
+                    <input
+                      type="radio"
+                      name="category"
+                      value={item.value}
+                      defaultChecked={item.value === DEFAULT_BILL_CATEGORY}
+                      className="sr-only"
+                    />
+                    <Icon className="size-5" aria-hidden="true" />
+                    <span className="leading-tight">{item.label === 'Serviços e assinaturas' ? 'Assinaturas' : item.label}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="rounded-2xl bg-slate-800 px-4 py-3">
+            <Switch
+              label="Repetir todo mês"
+              description="A conta volta sozinha no mês que vem."
+              value={recurring}
+              onChange={setRecurring}
+              htmlName="is_recurring"
+              labelPosition="start"
+              labelSpacing="spread"
+              width="100%"
+            />
+          </div>
         </form>
       </Modal>
     </>
