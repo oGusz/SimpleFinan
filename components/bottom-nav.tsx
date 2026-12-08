@@ -49,7 +49,7 @@ const FAB_CLASS =
   'pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-[0_6px_18px_oklch(0.74_0.165_160/0.35)] transition-transform active:scale-90'
 
 /**
- * Ícone em cima e nome embaixo em todas as abas. Na ativa, uma pílula clara corre por trás do ícone
+ * Ícone em cima e nome embaixo em todas as abas. Na ativa, uma pílula verde suave corre por trás do ícone
  * e o nome fica em destaque.
  */
 function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
@@ -63,7 +63,7 @@ function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(ITEM_CLASS, active ? 'font-semibold text-white' : 'font-medium text-slate-400 hover:text-slate-200')}
+      className={cn(ITEM_CLASS, active ? 'font-semibold text-emerald-300' : 'font-medium text-slate-400 hover:text-slate-200')}
     >
       <span className="relative flex h-7 w-12 items-center justify-center">
         {active && (
@@ -71,10 +71,10 @@ function NavItem({ href, label, icon: Icon, active, badge = 0 }: {
             layoutId="bottom-nav-pill"
             transition={SPRING}
             aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-slate-100"
+            className="absolute inset-0 rounded-full bg-emerald-400/20"
           />
         )}
-        <span className={cn('relative flex', active && 'text-slate-950')}>
+        <span className="relative flex">
           <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
           {badge > 0 && (
             <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2.5 rounded-full border-2 border-slate-900 bg-amber-400" />
