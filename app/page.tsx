@@ -12,6 +12,10 @@ import { BillAlerts, monthComparisonFootnote, OpenFinanceOverview } from '@/comp
 import { FinancialGoalsSection } from '@/components/goals/FinancialGoalsSection'
 import { GamificationCard } from '@/components/gamification-card'
 import { SalaryHomeCard } from '@/components/salary/salary-home-card'
+import { SobraHero } from '@/components/salary/sobra-hero'
+import { getSalaryPlan } from '@/app/actions/salary'
+import { SALARY_PLAN_KEY } from '@/lib/salary-plan'
+import { todayInBrazil } from '@/lib/finance-insights'
 import { CardsHomeCard } from '@/components/cards/cards-home-card'
 import { MonthSelector } from '@/components/month-selector'
 import { useQuickAdd } from '@/components/quick-add-provider'
@@ -87,6 +91,13 @@ export default function Page() {
   const showingOtherMonth = Boolean(shown) && dataForMonth === undefined
   // Se a troca de mês falhar, o mês anterior não pode continuar na tela como se fosse o escolhido.
   const dashboard = dashboardError && showingOtherMonth ? undefined : shown
+  // Mesma chave do cartão do salário: uma busca só. Espera o painel, que cria as recorrentes do mês.
+  const { data: salaryPlan } = useSWR(dataForMonth ? SALARY_PLAN_KEY : null, () => getSalaryPlan(), {
+    revalidateOnFocus: false,
+  })
+  // A sobra é do mês corrente: em outro mês, o início volta ao resumo de contas.
+  const sobraPlan =
+    isCurrentMonth && salaryPlan?.status === 'ready' && salaryPlan.plan.income > 0 ? salaryPlan.plan : null
   const dimClass = `transition-opacity ${showingOtherMonth && isValidating ? 'opacity-60' : ''}`
 
   const bills = dashboard?.bills ?? NO_BILLS
@@ -229,11 +240,13 @@ export default function Page() {
             </BlockNotice>
           )}
 
+          {sobraPlan && <SobraHero plan={sobraPlan} today={todayInBrazil()} />}
+
           <section
             aria-busy={showingOtherMonth}
             className={`surface p-4 ${dimClass}`}
           >
-            <SummaryBar bills={bills} patrimonio={patrimonio} footnote={footnote} />
+            <SummaryBar bills={bills} patrimonio={patrimonio} footnote={footnote} compact={Boolean(sobraPlan)} />
           </section>
 
           <BillAlerts
@@ -295,7 +308,7 @@ export default function Page() {
             />
           </section>
 
-          <SalaryHomeCard ready={Boolean(dataForMonth)} />
+          {!sobraPlan && <SalaryHomeCard ready={Boolean(dataForMonth)} />}
           <CardsHomeCard ready={Boolean(dataForMonth)} />
 
           {goals === null ? (
