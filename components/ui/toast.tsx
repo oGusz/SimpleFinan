@@ -36,7 +36,7 @@ function defaultDuration({ action, kind }: ToastOptions) {
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: number) => void }) {
   const { icon: Icon, className } = KIND_ICON[item.kind]
   return (
-    <div className="pointer-events-auto mb-2 flex min-h-11 w-full max-w-md items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 py-1 pr-1 pl-3 text-sm text-slate-100 shadow-xl shadow-black/40">
+    <div className="pointer-events-auto mb-2 flex min-h-11 w-full max-w-md items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900 py-1 pr-1 pl-3.5 text-sm text-slate-100 shadow-xl shadow-black/40">
       <Icon className={cn('size-4 shrink-0', className)} aria-hidden="true" />
       <p className="min-w-0 flex-1 py-2">{item.message}</p>
       {item.action && (

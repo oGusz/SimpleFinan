@@ -1,4 +1,9 @@
+/* A ordem das camadas vem antes de tudo: o Tailwind ganha do Astryx, e o reset do Astryx perde para o do Tailwind. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import 'tailwindcss';
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
