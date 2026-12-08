@@ -255,7 +255,7 @@ describe('baixar meus dados', () => {
     expect(exported.notification_log).toHaveLength(1)
     for (const table of [
       'goals', 'investments', 'synced_accounts', 'synced_bills', 'subscriptions', 'bill_skips', 'salary_profiles',
-      'portfolio_snapshots', 'price_alerts', 'user_achievements', 'user_challenges', 'push_tokens', 'consent_records',
+      'portfolio_snapshots', 'price_alerts', 'user_achievements', 'user_challenges', 'push_tokens', 'consent_records', 'credit_cards', 'card_purchases',
     ]) {
       expect(exported[table]).toEqual([])
     }

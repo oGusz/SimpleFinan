@@ -29,7 +29,7 @@ export const isRouteWithoutNav = (pathname: string) => ROUTES_WITHOUT_NAV.some((
 
 // Subtelas acendem o item de onde se chega a elas.
 const LEFT_ITEMS = [
-  { href: '/', label: 'Início', icon: Home, also: ['/analises', '/relatorio', '/conquistas', '/salario'] },
+  { href: '/', label: 'Início', icon: Home, also: ['/analises', '/relatorio', '/conquistas', '/salario', '/cartoes'] },
   { href: '/carteira', label: 'Carteira', icon: Wallet, also: ['/fundos', '/proventos', '/alertas', '/noticias'] },
 ]
 const RIGHT_ITEMS = [

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 /** Aparência padrão dos campos de formulário. */
 export const fieldControlClass =
-  'h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400 aria-invalid:border-rose-500 disabled:opacity-60'
+  'h-12 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3.5 text-base text-white transition-colors placeholder:text-slate-400 hover:border-slate-600 focus-visible:border-emerald-400 aria-invalid:border-rose-500 disabled:opacity-60'
 
 export interface FieldRenderProps {
   id: string
@@ -30,7 +30,7 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-slate-300">
+      <label htmlFor={id} className="text-sm font-semibold text-slate-100">
         {label}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}

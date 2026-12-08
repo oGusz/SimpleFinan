@@ -56,6 +56,8 @@ const EXPORT_TABLES: { table: string; orderBy: string[] }[] = [
   { table: 'user_challenges', orderBy: ['month'] },
   { table: 'push_tokens', orderBy: ['token'] },
   { table: 'consent_records', orderBy: ['id'] },
+  { table: 'credit_cards', orderBy: ['id'] },
+  { table: 'card_purchases', orderBy: ['id'] },
 ]
 const EXPORT_PAGE_SIZE = 1000
 const EXPORT_MAX_PER_HOUR = 5
