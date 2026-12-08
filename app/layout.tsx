@@ -14,6 +14,8 @@ import { NativePushListener } from '@/components/native-push-listener'
 import { QuickAddProvider } from '@/components/quick-add-provider'
 import { ToastProvider } from '@/components/ui/toast'
 import { AstryxProvider } from '@/components/ui/astryx-provider'
+import { ThemeProvider } from '@/components/theme-provider'
+import { THEME_BOOT_SCRIPT, THEME_COLOR } from '@/lib/theme'
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -86,8 +88,12 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'dark',
-  themeColor: '#1c2420',
+  colorScheme: 'dark light',
+  // O ThemeProvider troca esta cor quando a pessoa escolhe claro ou escuro no app.
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: THEME_COLOR.dark },
+    { media: '(prefers-color-scheme: light)', color: THEME_COLOR.light },
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -99,11 +105,18 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
+    // O script do <head> ajusta tema e classe antes de pintar; por isso o aviso de hidratação fica desligado aqui.
     <html
       lang="pt-BR"
+      data-theme="dark"
+      suppressHydrationWarning
       className={`dark bg-background ${geistSans.variable} ${geistMono.variable} ${sora.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
+        <ThemeProvider>
         <AstryxProvider>
           <MotionProvider>
             <AppModeProvider>
@@ -124,6 +137,7 @@ export default function RootLayout({
             </AppModeProvider>
           </MotionProvider>
         </AstryxProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

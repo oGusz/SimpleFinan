@@ -206,7 +206,7 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
                   className="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border-2 border-slate-900"
                   style={{ backgroundColor: styleHex }}
                 >
-                  <StyleIcon className="size-3.5 text-slate-950" aria-hidden="true" />
+                  <StyleIcon className="size-3.5 text-on-accent" aria-hidden="true" />
                 </span>
               </span>
               <p className="min-w-0 flex-1 text-xs text-slate-400">

@@ -38,7 +38,7 @@ function NewsCard({ item, today, isNew }: { item: NewsItem; today: string; isNew
   return (
     <li className="rounded-xl border border-slate-800/80 bg-slate-950/40 p-3">
       <div className="flex flex-wrap items-center gap-1.5">
-        {isNew && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">Novo</span>}
+        {isNew && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-on-accent">Novo</span>}
         <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold', CATEGORY_STYLE[item.category] ?? 'border-slate-700 text-slate-300')}>
           {NEWS_CATEGORY_LABELS[item.category] ?? item.category}
         </span>
@@ -138,7 +138,7 @@ export function CompanyNews() {
           <h2 id="comunicados-titulo" className="flex items-center gap-2 text-base font-bold text-white">
             Comunicados das empresas
             {unseen.length > 0 && (
-              <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">
+              <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-on-accent">
                 {plural(unseen.length, 'novo', 'novos')}
               </span>
             )}

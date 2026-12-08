@@ -725,7 +725,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       onClick={onClick}
       className={cn(
         'h-9 cursor-pointer rounded-full border px-3 text-sm transition-colors',
-        active ? 'border-emerald-400 bg-emerald-400 font-semibold text-slate-950' : 'border-slate-700 text-slate-200',
+        active ? 'border-emerald-400 bg-emerald-400 font-semibold text-on-accent' : 'border-slate-700 text-slate-200',
       )}
     >
       {children}

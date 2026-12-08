@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Calendar, CheckCircle2, PlusCircle, Target, Trash2, X } from 'lucide-react'
 import { addFundsToGoal, deleteGoal, type Goal } from '@/app/actions/finance'
@@ -126,7 +126,7 @@ function GoalItem({
             {isCompleted && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />}
           </h3>
           <span className="text-xs text-slate-400">
-            <span className="font-semibold" style={{ color: style.hex }}>
+            <span className="goal-ink font-semibold" style={{ '--goal': style.hex } as CSSProperties}>
               {TREE_STAGES[treeStageOf(percentage)].label}
             </span>
             {category && category.label.toLowerCase() !== goal.title.trim().toLowerCase() ? ` · ${category.label}` : ''}

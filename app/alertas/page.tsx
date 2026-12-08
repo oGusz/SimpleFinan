@@ -160,7 +160,7 @@ export default function AlertasPage() {
                 announcements ? 'bg-emerald-500' : 'bg-slate-700',
               )}
             >
-              <span className={cn('absolute top-1 left-0 size-5 rounded-full bg-white transition-transform', announcements ? 'translate-x-6' : 'translate-x-1')} />
+              <span className={cn('absolute top-1 left-0 size-5 rounded-full bg-paper transition-transform', announcements ? 'translate-x-6' : 'translate-x-1')} />
             </button>
           </section>
 

@@ -12,6 +12,7 @@ import { unregisterPushToken } from '@/lib/push-registration'
 import { deleteAccount, exportMyData } from '@/app/actions/account'
 import { LegalFooter } from '@/components/legal-footer'
 import { PreferenceToggles } from '@/components/preference-toggles'
+import { ThemePicker } from '@/components/theme-picker'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
 import { useAppMode, type SubscriptionInfo } from '@/context/AppModeContext'
@@ -475,7 +476,7 @@ export default function PerfilPage() {
                         aria-hidden="true"
                         className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${usingBanks ? 'bg-emerald-500' : 'bg-slate-700'}`}
                       >
-                        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${usingBanks ? 'left-[18px]' : 'left-0.5'}`} />
+                        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-paper transition-all ${usingBanks ? 'left-[18px]' : 'left-0.5'}`} />
                       </span>
                     </button>
                     )}
@@ -537,6 +538,11 @@ export default function PerfilPage() {
               {saving ? 'Salvando...' : 'Salvar'}
             </button>
           </form>
+
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}>Aparência</h2>
+            <ThemePicker />
+          </section>
 
           <PreferenceToggles />
 

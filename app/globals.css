@@ -155,6 +155,10 @@ html {
 @theme {
   --font-display: var(--font-sora), var(--font-geist-sans), sans-serif;
   --color-coin: #ffc857;
+  /* Texto sobre o verde e o dourado: escuro nos dois temas. */
+  --color-on-accent: #0b201a;
+  /* Branco de verdade nos dois temas: bolinha dos interruptores, fundo dos logos. */
+  --color-paper: #ffffff;
   --color-slate-50: oklch(0.984 0.003 170);
   --color-slate-100: oklch(0.968 0.006 170);
   --color-slate-200: oklch(0.929 0.011 170);
@@ -204,6 +208,89 @@ html {
   --surface: oklch(0.31 0.013 168);
   --surface-muted: oklch(0.34 0.013 168);
   --surface-border: oklch(0.42 0.013 168 / 0.35);
+}
+
+/* ─── Tema claro ──────────────────────────────────────────────────────────────
+   Mesma marca, fundo Névoa quase branco. A escala slate é invertida (950 vira o mais claro,
+   white vira o texto escuro), então as telas não precisam de classes novas. Os tons de destaque
+   escurecem para manter contraste de leitura sobre o branco. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-white: oklch(0.22 0.014 168);
+  --color-slate-50: oklch(0.24 0.014 168);
+  --color-slate-100: oklch(0.27 0.014 168);
+  --color-slate-200: oklch(0.32 0.014 168);
+  --color-slate-300: oklch(0.4 0.014 168);
+  --color-slate-400: oklch(0.5 0.014 168);
+  --color-slate-500: oklch(0.6 0.014 168);
+  --color-slate-600: oklch(0.72 0.012 168);
+  --color-slate-700: oklch(0.84 0.01 168);
+  --color-slate-800: oklch(0.91 0.008 168);
+  --color-slate-900: oklch(0.945 0.007 168);
+  --color-slate-950: oklch(0.985 0.004 168);
+  --color-emerald-200: oklch(0.45 0.1 163);
+  --color-emerald-300: oklch(0.5 0.11 163);
+  --color-emerald-400: oklch(0.56 0.13 161);
+  --color-emerald-500: oklch(0.74 0.165 160);
+  --color-emerald-600: oklch(0.6 0.14 161);
+  --color-emerald-700: oklch(0.52 0.12 163);
+  --color-amber-200: oklch(0.47 0.1 65);
+  --color-amber-300: oklch(0.53 0.12 68);
+  --color-amber-400: oklch(0.6 0.14 72);
+  --color-rose-200: oklch(0.47 0.16 22);
+  --color-rose-300: oklch(0.52 0.18 24);
+  --color-rose-400: oklch(0.57 0.19 26);
+  --color-sky-300: oklch(0.5 0.12 235);
+  --color-sky-400: oklch(0.55 0.13 235);
+  --color-cyan-400: oklch(0.55 0.1 215);
+  --color-violet-400: oklch(0.52 0.16 290);
+  --color-indigo-400: oklch(0.5 0.16 275);
+  --color-lime-400: oklch(0.55 0.14 130);
+
+  --background: oklch(0.975 0.006 165);
+  --foreground: oklch(0.22 0.014 168);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.014 168);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.014 168);
+  --primary: oklch(0.74 0.165 160);
+  --primary-foreground: oklch(0.224 0.03 172.6);
+  --secondary: oklch(0.93 0.008 168);
+  --secondary-foreground: oklch(0.22 0.014 168);
+  --muted: oklch(0.93 0.008 168);
+  --muted-foreground: oklch(0.5 0.014 168);
+  --accent: oklch(0.93 0.008 168);
+  --accent-foreground: oklch(0.22 0.014 168);
+  --destructive: oklch(0.57 0.19 26);
+  --success: oklch(0.56 0.13 161);
+  --warning: oklch(0.6 0.14 72);
+  --border: oklch(0.22 0.014 168 / 10%);
+  --input: oklch(0.22 0.014 168 / 14%);
+  --ring: oklch(0.56 0.13 161);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.22 0.014 168);
+  --sidebar-primary: oklch(0.74 0.165 160);
+  --sidebar-primary-foreground: oklch(0.224 0.03 172.6);
+  --sidebar-accent: oklch(0.93 0.008 168);
+  --sidebar-accent-foreground: oklch(0.22 0.014 168);
+  --sidebar-border: oklch(0.22 0.014 168 / 10%);
+  --sidebar-ring: oklch(0.56 0.13 161);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.95 0.006 168);
+  --surface-border: oklch(0.22 0.014 168 / 0.09);
+}
+
+/* Texto na cor escolhida da meta: no claro, a cor escurece para dar para ler sobre o branco. */
+.goal-ink {
+  color: var(--goal);
+}
+:root[data-theme='light'] .goal-ink {
+  color: color-mix(in oklch, var(--goal) 58%, black);
+}
+
+/* Sombra mais leve no claro: a preta do escuro deixaria os cards sujos. */
+:root[data-theme='light'] .surface {
+  box-shadow: 0 6px 20px -12px rgb(16 40 30 / 0.18);
 }
 
 @layer base {
