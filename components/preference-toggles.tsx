@@ -34,7 +34,7 @@ function Toggle({ label, hint, checked, onChange, icon: Icon, disabled }: {
         </span>
       </span>
       <span aria-hidden="true" className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${checked ? 'bg-emerald-500' : 'bg-slate-700'}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-paper transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
       </span>
     </button>
   )

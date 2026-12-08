@@ -100,7 +100,7 @@ export function BrandLogo({ domain, className, fallback }: BrandLogoProps) {
 
   if (failed) return <>{fallback}</>
   return (
-    <span aria-hidden="true" className={`${CIRCLE} bg-white ${className ?? ''}`}>
+    <span aria-hidden="true" className={`${CIRCLE} bg-paper ${className ?? ''}`}>
       <img
         src={brandLogoUrl(domain)}
         alt=""

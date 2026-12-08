@@ -61,7 +61,7 @@ export function GoalStylePicker({
               )}
               style={{ backgroundColor: GOAL_COLORS[key].hex }}
             >
-              {selected && <Check className="size-4 text-slate-950" strokeWidth={3} aria-hidden="true" />}
+              {selected && <Check className="size-4 text-on-accent" strokeWidth={3} aria-hidden="true" />}
             </button>
           )
         })}

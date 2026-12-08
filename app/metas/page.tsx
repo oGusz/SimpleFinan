@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent, type CSSProperties } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -254,7 +254,7 @@ export default function MetasPage() {
             <button
               type="button"
               onClick={() => openQuickAdd('goal')}
-              className="press flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-sm font-bold text-slate-950 shadow-sm shadow-emerald-950/40"
+              className="press flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-sm font-bold text-on-accent shadow-sm shadow-emerald-950/40"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
               Nova Meta
@@ -538,7 +538,7 @@ function GoalCard({
               className="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border-2 border-slate-950"
               style={{ backgroundColor: style.hex }}
             >
-              <StyleIcon className="size-3.5 text-slate-950" aria-hidden="true" />
+              <StyleIcon className="size-3.5 text-on-accent" aria-hidden="true" />
             </span>
           </button>
           <div className="min-w-0">
@@ -559,7 +559,7 @@ function GoalCard({
             </div>
             {/* Meta chamada pelo próprio nome da categoria não repete a mesma palavra embaixo. */}
             <span className="block text-xs text-slate-400">
-              <span className="font-semibold" style={{ color: style.hex }}>
+              <span className="goal-ink font-semibold" style={{ '--goal': style.hex } as CSSProperties}>
                 {stage}
               </span>
               {category.label.toLowerCase() !== goal.title.trim().toLowerCase() && <> · {category.label}</>}
@@ -569,8 +569,8 @@ function GoalCard({
 
         <div className="flex shrink-0 items-center gap-1">
           <span
-            className="rounded-full border px-2 py-0.5 font-mono text-xs font-bold"
-            style={{ color: style.hex, borderColor: `${style.hex}33`, backgroundColor: `${style.hex}1A` }}
+            className="goal-ink rounded-full border px-2 py-0.5 font-mono text-xs font-bold"
+            style={{ '--goal': style.hex, borderColor: `${style.hex}33`, backgroundColor: `${style.hex}1A` } as CSSProperties}
           >
             <AnimatedNumber value={percent} format={(value) => formatPercent(Math.round(value), { digits: 0 })} />
           </span>
@@ -613,7 +613,7 @@ function GoalCard({
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-900 pt-2 text-xs">
         <div className="min-w-0 flex-1 basis-32 text-slate-400">
           {isDone ? (
-            <span className="flex items-center gap-1 font-medium" style={{ color: style.hex }}>
+            <span className="goal-ink flex items-center gap-1 font-medium" style={{ '--goal': style.hex } as CSSProperties}>
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Meta conquistada! Virou árvore.
             </span>
           ) : pace?.expired ? (
@@ -706,7 +706,7 @@ function FundsGoalModal({
   }
 
   const modes = [
-    { id: 'add' as const, label: 'Adicionar', icon: ArrowDownLeft, activeClass: 'bg-emerald-500 font-bold text-slate-950 shadow-sm' },
+    { id: 'add' as const, label: 'Adicionar', icon: ArrowDownLeft, activeClass: 'bg-emerald-500 font-bold text-on-accent shadow-sm' },
     { id: 'withdraw' as const, label: 'Retirar', icon: ArrowUpRight, activeClass: 'bg-rose-700 font-bold text-white shadow-sm' },
   ]
 
@@ -849,7 +849,7 @@ function GoalStyleModal({
               className="absolute -right-2 -bottom-2 flex size-10 items-center justify-center rounded-full border-4 border-slate-900"
               style={{ backgroundColor: hex }}
             >
-              <Icon className="size-4.5 text-slate-950" aria-hidden="true" />
+              <Icon className="size-4.5 text-on-accent" aria-hidden="true" />
             </span>
           </span>
         </div>

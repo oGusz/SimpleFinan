@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { defineTheme, Theme } from '@astryxdesign/core/theme'
 import { InternationalizationProvider } from '@astryxdesign/core/i18n'
 import { LinkProvider } from '@astryxdesign/core/Link'
+import { useTheme } from '@/components/theme-provider'
 
 /**
  * Tema do Astryx com a marca SimpleFinan: fundo grafite esverdeado, Hortelã como destaque,
@@ -18,21 +19,23 @@ export const simpleFinanTheme = defineTheme({
     body: { family: 'var(--font-geist-sans)', fallbacks: 'ui-sans-serif, system-ui, sans-serif' },
     heading: { family: 'var(--font-sora)', fallbacks: 'ui-sans-serif, system-ui, sans-serif', weight: 'bold' },
   },
+  // [claro, escuro]: no claro, fundo Névoa quase branco e cartões brancos; o verde escurece para ter contraste.
   tokens: {
-    '--color-background-body': '#1C2420',
-    '--color-background-surface': '#1C2420',
-    '--color-background-card': '#252E2A',
-    '--color-background-popover': '#252E2A',
-    '--color-background-muted': '#2E3833',
+    '--color-background-body': ['#F4F8F6', '#1C2420'],
+    '--color-background-surface': ['#F4F8F6', '#1C2420'],
+    '--color-background-card': ['#FFFFFF', '#252E2A'],
+    '--color-background-popover': ['#FFFFFF', '#252E2A'],
+    '--color-background-muted': ['#E8EFEB', '#2E3833'],
     '--color-on-accent': '#0B201A',
-    '--color-error': '#FF6F59',
+    '--color-error': ['#D9442E', '#FF6F59'],
   },
 })
 
 export function AstryxProvider({ children }: { children: ReactNode }) {
+  const { resolved } = useTheme()
   return (
     <InternationalizationProvider locale="pt-BR">
-      <Theme theme={simpleFinanTheme} mode="dark">
+      <Theme theme={simpleFinanTheme} mode={resolved}>
         <LinkProvider component={Link}>{children}</LinkProvider>
       </Theme>
     </InternationalizationProvider>

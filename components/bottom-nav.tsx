@@ -46,7 +46,7 @@ const ITEM_CLASS =
 
 // Botão central redondo dentro da barra, na cor da marca.
 const FAB_CLASS =
-  'pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-[0_6px_18px_oklch(0.74_0.165_160/0.35)] transition-transform active:scale-90'
+  'pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-emerald-400 text-on-accent shadow-[0_6px_18px_oklch(0.74_0.165_160/0.35)] transition-transform active:scale-90'
 
 /**
  * Ícone em cima e nome embaixo em todas as abas. Na ativa, uma pílula verde suave corre por trás do ícone

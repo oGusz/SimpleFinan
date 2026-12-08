@@ -113,11 +113,11 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                 summary && Icon ? (
                   <span
                     className={`flex size-[18px] items-center justify-center rounded-full ring-[1.5px] ${
-                      isSelected ? 'bg-slate-950/15 ring-slate-950' : `bg-slate-800 ${RING_CLASS[summary.status]}`
+                      isSelected ? 'bg-on-accent/15 ring-on-accent' : `bg-slate-800 ${RING_CLASS[summary.status]}`
                     }`}
                   >
                     <Icon
-                      className={`size-[11px] ${isSelected ? 'text-slate-950' : ICON_CLASS[summary.status]}`}
+                      className={`size-[11px] ${isSelected ? 'text-on-accent' : ICON_CLASS[summary.status]}`}
                       strokeWidth={2.5}
                     />
                   </span>
@@ -137,7 +137,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                     aria-current={isToday ? 'date' : undefined}
                     className={`relative flex h-12 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-sm tabular-nums transition-colors ${
                       isSelected
-                        ? 'bg-emerald-500 font-bold text-slate-950'
+                        ? 'bg-emerald-500 font-bold text-on-accent'
                         : isToday
                           ? `border border-emerald-500/60 font-bold text-white ${HEAT_CLASS[heatLevel]}`
                           : summary
@@ -151,7 +151,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                         {summary.brand ? (
                           <BrandLogo
                             domain={summary.brand}
-                            className={`size-[18px] rounded-full ring-[1.5px] ${isSelected ? 'ring-slate-950' : RING_CLASS[summary.status]}`}
+                            className={`size-[18px] rounded-full ring-[1.5px] ${isSelected ? 'ring-on-accent' : RING_CLASS[summary.status]}`}
                             fallback={genericIcon}
                           />
                         ) : (
@@ -159,7 +159,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                         )}
                         {summary.count > 1 && (
                           <span
-                            className={`text-[9px] leading-none font-bold ${isSelected ? 'text-slate-950' : 'text-slate-300'}`}
+                            className={`text-[9px] leading-none font-bold ${isSelected ? 'text-on-accent' : 'text-slate-300'}`}
                           >
                             +{summary.count - 1}
                           </span>
