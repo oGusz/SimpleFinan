@@ -260,6 +260,24 @@ input, select, textarea {
   }
 }
 
+/*
+ * O campo de data nativo do iPhone e de alguns Android tem largura mínima própria e passa do 100%,
+ * o que deixava as janelas de conta rolando para o lado. Sem a aparência nativa ele obedece à largura.
+ */
+input[type="date"],
+input[type="time"],
+input[type="month"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;

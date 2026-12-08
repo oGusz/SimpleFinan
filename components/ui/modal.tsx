@@ -11,9 +11,10 @@ import { cn } from '@/lib/utils'
 const BACKDROP_CLASS =
   'fixed inset-0 z-[70] min-h-dvh bg-black/70 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute'
 const VIEWPORT_CLASS = 'fixed inset-0 z-[70] flex justify-center'
+// Só rola na vertical: um campo nativo mais largo no celular (como a data no iPhone) não pode arrastar a janela para o lado.
 const POPUP_CLASS =
   // O Tailwind 4 anima por translate e scale, propriedades próprias que transform não cobre.
-  'relative max-h-[85dvh] w-full max-w-md overflow-y-auto overscroll-contain border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl outline-none transition-[opacity,translate,scale] duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0'
+  'relative max-h-[85dvh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl outline-none transition-[opacity,translate,scale] duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0'
 const CENTER_POPUP_CLASS = 'rounded-3xl data-ending-style:scale-95 data-starting-style:scale-95'
 // No celular toda janela sobe de baixo, como a folha do Astryx; em tela larga fica no centro.
 const SHEET_POPUP_CLASS =
