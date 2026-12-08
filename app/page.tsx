@@ -12,6 +12,7 @@ import { BillAlerts, monthComparisonFootnote, OpenFinanceOverview } from '@/comp
 import { FinancialGoalsSection } from '@/components/goals/FinancialGoalsSection'
 import { GamificationCard } from '@/components/gamification-card'
 import { SalaryHomeCard } from '@/components/salary/salary-home-card'
+import { CardsHomeCard } from '@/components/cards/cards-home-card'
 import { MonthSelector } from '@/components/month-selector'
 import { useQuickAdd } from '@/components/quick-add-provider'
 import { Button } from '@/components/ui/button'
@@ -295,6 +296,7 @@ export default function Page() {
           </section>
 
           <SalaryHomeCard ready={Boolean(dataForMonth)} />
+          <CardsHomeCard ready={Boolean(dataForMonth)} />
 
           {goals === null ? (
             <BlockNotice onRetry={() => refreshDashboard()}>Não foi possível carregar suas metas.</BlockNotice>
