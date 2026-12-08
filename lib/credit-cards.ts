@@ -196,7 +196,15 @@ export interface CardSummary {
   futureCommitted: number
   /** Total por fatura, da aberta em diante. */
   upcoming: { billKey: MonthKey; total: number }[]
+  /**
+   * Fatura que fechou há pouco (até CLOSED_BILL_DAYS dias) e ficou dentro do teto: o app comemora.
+   * null quando não houve gasto, não há teto, passou do teto ou o fechamento já vai longe.
+   */
+  closedUnderCeiling: { billKey: MonthKey; total: number } | null
 }
+
+/** Por quantos dias depois do fechamento a fatura dentro do teto ainda é comemorada. */
+export const CLOSED_BILL_DAYS = 10
 
 export interface UpcomingBill {
   billKey: MonthKey
@@ -259,6 +267,7 @@ export function buildCardsOverview(input: {
       tone: toneOf(openBill, ceiling),
       futureCommitted: sum(mine.filter((item) => item.billKey > openBillKey).map((item) => item.amount)),
       upcoming,
+      closedUnderCeiling: closedUnderCeiling(card, mine, openBillKey, ceiling, today),
     }
   })
 
@@ -284,6 +293,21 @@ export function buildCardsOverview(input: {
     overIdeal: input.ideal ? Math.max(0, Math.round((openTotal - input.ideal.value) * 100) / 100) : 0,
     bills,
   }
+}
+
+function closedUnderCeiling(
+  card: CreditCard,
+  mine: Installment[],
+  openBillKey: MonthKey,
+  ceiling: number | null,
+  today: string,
+): CardSummary['closedUnderCeiling'] {
+  if (ceiling === null || ceiling <= 0) return null
+  const billKey = addMonths(openBillKey, -1)
+  if (daysBetween(billClosingDate(card, billKey), today) > CLOSED_BILL_DAYS) return null
+  const total = sum(mine.filter((item) => item.billKey === billKey).map((item) => item.amount))
+  if (total <= 0 || total > ceiling) return null
+  return { billKey, total }
 }
 
 /** Como uma compra nova pesaria nas faturas, antes de salvar. */

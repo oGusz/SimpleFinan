@@ -125,3 +125,23 @@ it('reconhece fatura lançada como conta', () => {
   expect(isCardBill({ title: 'Nubank', category: 'Cartão de Crédito' })).toBe(true)
   expect(isCardBill({ title: 'Aluguel', category: 'Moradia' })).toBe(false)
 })
+
+describe('closedUnderCeiling', () => {
+  const build = (today: string, amount: number) =>
+    buildCardsOverview({
+      cards: [{ ...nubank, ceiling: 1000 }],
+      purchases: [purchase({ amount, purchase_date: '2026-11-20' })],
+      today,
+      ideal: null,
+    }).cards[0].closedUnderCeiling
+
+  it('comemora a fatura que acabou de fechar dentro do teto', () => {
+    // Nubank fecha dia 3: a compra de 20/11 está na fatura de dezembro, fechada em 3/12.
+    expect(build('2026-12-08', 800)).toEqual({ billKey: '2026-12', total: 800 })
+  })
+
+  it('não comemora acima do teto nem muito depois do fechamento', () => {
+    expect(build('2026-12-08', 1200)).toBeNull()
+    expect(build('2026-12-20', 800)).toBeNull()
+  })
+})
