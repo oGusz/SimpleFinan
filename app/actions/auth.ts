@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation'
 import { getAppUrl } from '@/lib/email/send'
 import { createClient } from '@/lib/supabase/server'
 import { isStrongPassword } from '@/lib/password-rules'
+import { consentError, readConsentForm } from '@/lib/consent'
+import { recordLegalConsent } from '@/lib/consent-server'
 import { consumeRateLimit, rateLimitKey } from '@/lib/rate-limit'
 
 const MAX_NAME_LENGTH = 80
@@ -89,6 +91,9 @@ export async function signup(formData: FormData) {
   if (!isStrongPassword(password)) {
     return { error: 'A senha não atende a todos os requisitos.' }
   }
+  const consent = readConsentForm(formData)
+  const consentProblem = consentError(consent)
+  if (consentProblem) return { error: consentProblem }
   // A tela não pede mais a repetição da senha, mas quem ainda a enviar precisa acertar.
   if (confirmPassword !== null && password !== confirmPassword) {
     return { error: 'As senhas não são iguais.' }
@@ -106,6 +111,16 @@ export async function signup(formData: FormData) {
 
   if (error) {
     return { error: authErrorMessage(error) }
+  }
+
+  // Conta nova de verdade tem identidade; e-mail repetido volta sem nenhuma e não grava nada.
+  // Falha aqui não barra o cadastro: a tela /aceite pede o aceite de novo no primeiro acesso.
+  if (data.user && (data.user.identities?.length ?? 0) > 0) {
+    try {
+      await recordLegalConsent(data.user.id, consent, 'signup')
+    } catch (consentFailure) {
+      console.error('[Auth] Falha ao gravar o aceite do cadastro:', consentFailure)
+    }
   }
 
   // A resposta é a mesma para e-mail novo e repetido: do contrário, qualquer pessoa

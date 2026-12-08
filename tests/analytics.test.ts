@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const posthog = vi.hoisted(() => ({
   __loaded: true,
+  init: vi.fn(),
   capture: vi.fn(),
   identify: vi.fn(),
   opt_in_capturing: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({ auth: { updateUser: async () => ({ error: null }) } }),
 }))
 
-import { resetAnalytics, setAnalyticsEnabled, syncAnalyticsConsent, trackAfterLogin } from '@/lib/analytics'
+import { configureAnalytics, resetAnalytics, setAnalyticsEnabled, syncAnalyticsConsent, trackAfterLogin } from '@/lib/analytics'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -58,5 +59,29 @@ describe('eventos da tela de login', () => {
 
     setAnalyticsEnabled(true)
     expect(posthog.capture).toHaveBeenCalledExactlyOnceWith('oauth_started', { provider: 'google' })
+  })
+})
+
+describe('carregamento do PostHog', () => {
+  it('só inicia depois da permissão: antes disso, nenhum script nem pedido vai ao PostHog', () => {
+    posthog.__loaded = false
+    posthog.init.mockImplementation(() => {
+      posthog.__loaded = true
+    })
+    try {
+      resetAnalytics()
+      configureAnalytics('phc_teste', { api_host: 'https://us.i.posthog.com' })
+      expect(posthog.init).not.toHaveBeenCalled()
+
+      setAnalyticsEnabled(false)
+      expect(posthog.init).not.toHaveBeenCalled()
+
+      setAnalyticsEnabled(true)
+      expect(posthog.init).toHaveBeenCalledExactlyOnceWith('phc_teste', { api_host: 'https://us.i.posthog.com' })
+      expect(posthog.opt_in_capturing).toHaveBeenCalled()
+    } finally {
+      posthog.__loaded = true
+      posthog.init.mockReset()
+    }
   })
 })

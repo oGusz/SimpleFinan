@@ -243,7 +243,7 @@ export function WhereToSaveModal({
                     ) : (
                       <p className="text-xs text-amber-300">{row.reason}</p>
                     )}
-                    <p className="text-[11px] text-slate-500">{row.option.note}</p>
+                    <p className="text-[11px] text-slate-400">{row.option.note}</p>
                   </li>
                 )
               })}

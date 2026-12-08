@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Calculator, CalendarClock, Landmark, Lock, Target, Wallet } from 'lucide-react'
 import { InvestmentDisclaimer } from '@/components/investment-disclaimer'
+import { LegalFooter } from '@/components/legal-footer'
 import { buttonVariants } from '@/components/ui/button'
 import { MAX_CONNECTED_BANKS, TRIAL_DAYS } from '@/lib/plans'
 import { OPEN_FINANCE_ENABLED } from '@/lib/features'
@@ -101,26 +102,26 @@ export default function SobrePage() {
           <span className="font-medium text-white">Gratuito:</span> funciona com os dados que você insere.
         </p>
         <p>
-          <span className="font-medium text-white">Premium:</span> assinatura que adiciona a conexão com bancos via Open
-          Finance. O preço aparece antes da compra, e a assinatura é feita pelo app, na App Store ou no Google Play.
+          <span className="font-medium text-white">Premium:</span> assinatura que adiciona{' '}
+          {OPEN_FINANCE_ENABLED
+            ? 'a conexão com bancos via Open Finance'
+            : 'a importação do extrato do banco, o radar de proventos, a rentabilidade real da carteira e o relatório mensal'}
+          . O preço total aparece antes da compra, e a assinatura é feita pelo app, na App Store ou no Google Play.
         </p>
         <p>
           Cada conta pode testar o Premium uma vez por {TRIAL_DAYS} dias no site, depois de entrar, sem cartão e sem cobrança.
         </p>
       </section>
 
-      <nav aria-label="Informações" className="flex flex-wrap gap-x-5 border-t border-slate-800 pt-3">
-        <Link href="/suporte" className={FOOTER_LINK}>Suporte</Link>
-        <Link href="/termos" className={FOOTER_LINK}>Termos de Uso</Link>
-        <Link href="/privacidade" className={FOOTER_LINK}>Privacidade</Link>
-        <Link href="/excluir-conta" className={FOOTER_LINK}>Excluir conta</Link>
-        {/* O plano grátis do logo.dev pede este link numa página pública do app. */}
-        {process.env.LOGO_DEV_TOKEN && (
+      <LegalFooter />
+      {/* O plano grátis do logo.dev pede este link numa página pública do app. */}
+      {process.env.LOGO_DEV_TOKEN && (
+        <p className="text-xs">
           <a href="https://logo.dev" target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
             Logos por Logo.dev
           </a>
-        )}
-      </nav>
+        </p>
+      )}
     </main>
   )
 }

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isConsentExempt, needsLegalConsent } from '@/lib/consent'
 
 export default async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -55,6 +56,25 @@ export default async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     return NextResponse.redirect(url)
+  }
+
+  // Conta sem o aceite da versão atual dos Termos e da Política (login social, ou documentos
+  // atualizados) passa por /aceite antes de usar o app. Só em navegação: um POST de Server Action
+  // redirecionado quebraria a ação no meio.
+  if (
+    user &&
+    request.method === 'GET' &&
+    !isConsentExempt(request.nextUrl.pathname) &&
+    needsLegalConsent(user.app_metadata as Record<string, unknown> | undefined)
+  ) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/aceite'
+    url.search = ''
+    url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
+    const redirect = NextResponse.redirect(url)
+    // A sessão renovada acima precisa chegar ao navegador também no redirecionamento.
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    return redirect
   }
 
   return response

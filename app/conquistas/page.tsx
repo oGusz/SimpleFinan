@@ -171,7 +171,7 @@ export default function ConquistasPage() {
             ) : (
               <p className="text-xs text-slate-400">{data.challenge.hint}</p>
             )}
-            <p className="text-xs text-slate-500">Todo mês tem um desafio novo.</p>
+            <p className="text-xs text-slate-400">Todo mês tem um desafio novo.</p>
           </section>
 
           <section aria-labelledby="selos-titulo" className="space-y-3">

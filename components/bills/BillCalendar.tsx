@@ -74,7 +74,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
           {WEEKDAYS.map((weekday) => (
             <span
               key={weekday.long}
-              className="text-center text-[11px] font-semibold text-slate-500"
+              className="text-center text-[11px] font-semibold text-slate-400"
             >
               {weekday.short}
             </span>
@@ -125,7 +125,7 @@ export function BillCalendar({ year, month, bills, today, selectedDay, onSelectD
                           ? 'border border-emerald-500/60 font-bold text-white'
                           : summary
                             ? 'font-semibold text-slate-100 hover:bg-slate-800/60'
-                            : 'text-slate-500 hover:bg-slate-800/40'
+                            : 'text-slate-400 hover:bg-slate-800/40'
                     }`}
                   >
                     <span className={`leading-none ${summary ? 'text-[11px]' : ''}`}>{dayNumber}</span>

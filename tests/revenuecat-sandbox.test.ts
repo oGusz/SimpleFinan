@@ -193,6 +193,16 @@ describe('baixar meus dados', () => {
     admin.rpc.mockResolvedValue({ data: true, error: null })
     const filters: [string, string, unknown][] = []
     const nextPage: Record<string, number> = {}
+    const logQuery = {
+      select: () => logQuery,
+      eq: (column: string, value: unknown) => {
+        filters.push(['notification_log', column, value])
+        return logQuery
+      },
+      order: () => logQuery,
+      limit: async () => ({ data: [{ kind: 'bill_due', ref: 'b1:2026-12-01', sent_at: '2026-11-28' }], error: null }),
+    }
+    admin.from.mockImplementation(() => logQuery)
     session.from.mockImplementation((table: string) => {
       const query = {
         select: () => query,
@@ -240,11 +250,26 @@ describe('baixar meus dados', () => {
 
     expect(exported.synced_transactions).toHaveLength(1001)
     expect(exported.bills).toEqual([{ id: 'b1' }])
-    expect(exported.account).toEqual({ id: USER, email: 'a@exemplo.com' })
-    for (const table of ['goals', 'investments', 'synced_accounts', 'synced_bills', 'subscriptions']) {
+    expect(exported.account).toMatchObject({ id: USER, email: 'a@exemplo.com', profile: {} })
+    expect(exported.account.consents).toEqual(expect.objectContaining({ terms_version: null }))
+    expect(exported.notification_log).toHaveLength(1)
+    for (const table of [
+      'goals', 'investments', 'synced_accounts', 'synced_bills', 'subscriptions', 'bill_skips', 'salary_profiles',
+      'portfolio_snapshots', 'price_alerts', 'user_achievements', 'user_challenges', 'push_tokens', 'consent_records',
+    ]) {
       expect(exported[table]).toEqual([])
     }
     expect(filters.every(([, column, value]) => column === 'user_id' && value === USER)).toBe(true)
+  })
+
+  it('entrega o salário legível, não o texto cifrado', async () => {
+    vi.stubEnv('SALARY_ENCRYPTION_KEY', 'chave-de-teste-com-tamanho')
+    const { encryptAmount } = await import('@/lib/salary-crypto')
+    stubExport({
+      salary_profiles: [{ data: [{ user_id: USER, salary_encrypted: encryptAmount(5000, USER), extra_income_encrypted: null, payday: 5 }], error: null }],
+    })
+    const exported = JSON.parse((await exportMyData()).json ?? '{}')
+    expect(exported.salary_profiles).toEqual([{ user_id: USER, salary: 5000, extra_income: null, payday: 5 }])
   })
 
   it('tabela ausente vira lista vazia, mas outra falha não entrega cópia incompleta', async () => {

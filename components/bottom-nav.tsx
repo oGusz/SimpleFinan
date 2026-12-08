@@ -15,6 +15,7 @@ import { SPRING } from '@/components/ui/motion'
 
 export const ROUTES_WITHOUT_NAV = [
   '/login',
+  '/aceite',
   '/auth',
   '/privacidade',
   '/termos',

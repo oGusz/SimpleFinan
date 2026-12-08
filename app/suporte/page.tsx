@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { BackButton } from '@/components/back-button'
+import { LegalFooter } from '@/components/legal-footer'
 import { LEGAL, legalValue } from '@/lib/legal'
 import { MAX_CONNECTED_BANKS, TRIAL_DAYS } from '@/lib/plans'
 import { OPEN_FINANCE_ENABLED } from '@/lib/features'
@@ -13,7 +14,6 @@ export const metadata: Metadata = {
 
 const H2 = 'pt-2 text-base font-semibold text-white'
 const INLINE_LINK = 'text-emerald-400 underline underline-offset-2'
-const FOOTER_LINK = 'inline-flex min-h-11 items-center text-emerald-400 underline underline-offset-2'
 
 export default function SuportePage() {
   return (
@@ -93,10 +93,7 @@ export default function SuportePage() {
         , inclusive sem o app instalado.
       </p>
 
-      <nav aria-label="Informações" className="flex flex-wrap gap-x-5 border-t border-slate-800 pt-3">
-        <Link href="/termos" className={FOOTER_LINK}>Termos de Uso</Link>
-        <Link href="/privacidade" className={FOOTER_LINK}>Privacidade</Link>
-      </nav>
+      <LegalFooter />
     </main>
   )
 }

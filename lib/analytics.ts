@@ -18,6 +18,23 @@ let currentUserId: string | null = null
 
 const isActive = () => typeof window !== 'undefined' && posthog.__loaded
 
+type PosthogOptions = NonNullable<Parameters<typeof posthog.init>[1]>
+let pendingInit: { token: string; options: PosthogOptions } | null = null
+
+/**
+ * Guarda a configuração do PostHog sem iniciá-lo. Ele só carrega depois da permissão: antes disso
+ * nenhum script, cookie ou pedido de rede vai ao PostHog (Guia de Cookies da ANPD).
+ */
+export function configureAnalytics(token: string, options: PosthogOptions) {
+  pendingInit = { token, options }
+  applyStoredAnalyticsConsent()
+}
+
+function startPosthog() {
+  if (isActive() || !pendingInit || typeof window === 'undefined') return
+  posthog.init(pendingInit.token, pendingInit.options)
+}
+
 export function getAnalyticsConsent(): AnalyticsConsent | null {
   const stored = safeGet(CONSENT_KEY)
   return isConsent(stored) ? stored : null
@@ -31,6 +48,7 @@ export function subscribeAnalyticsConsent(listener: () => void) {
 }
 
 function applyToPosthog(granted: boolean) {
+  if (granted) startPosthog()
   if (!isActive()) return
   try {
     if (granted) {
@@ -65,7 +83,7 @@ async function persistChoice(choice: AnalyticsConsent) {
   }
 }
 
-/** Roda logo depois de iniciar o PostHog, que nasce desligado a cada carregamento. */
+/** Aplica a escolha guardada no aparelho: com permissão, inicia o PostHog; sem ela, nada carrega. */
 export function applyStoredAnalyticsConsent() {
   applyToPosthog(getAnalyticsConsent() === 'granted')
 }
@@ -153,7 +171,7 @@ export function isAnalyticsEnabled() {
 
 /** Falso quando não há nada a medir: sem chave do PostHog e fora de produção, onde a Vercel não roda. */
 export function isAnalyticsAvailable() {
-  return isActive() || (typeof window !== 'undefined' && process.env.NODE_ENV === 'production')
+  return isActive() || pendingInit !== null || (typeof window !== 'undefined' && process.env.NODE_ENV === 'production')
 }
 
 export function setAnalyticsEnabled(enabled: boolean) {

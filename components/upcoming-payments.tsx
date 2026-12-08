@@ -359,7 +359,7 @@ export function UpcomingPayments({
                     <>
                       <span
                         className={`flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
-                          isPaid ? 'bg-slate-800/40 text-slate-500' : 'bg-slate-800/80 text-slate-200'
+                          isPaid ? 'bg-slate-800/40 text-slate-400' : 'bg-slate-800/80 text-slate-200'
                         }`}
                       >
                         <BillIcon

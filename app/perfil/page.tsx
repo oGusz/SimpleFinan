@@ -10,6 +10,7 @@ import { logout, requestPasswordReset } from '@/app/actions/auth'
 import { getNativeInfo } from '@/lib/native-bridge'
 import { unregisterPushToken } from '@/lib/push-registration'
 import { deleteAccount, exportMyData } from '@/app/actions/account'
+import { LegalFooter } from '@/components/legal-footer'
 import { PreferenceToggles } from '@/components/preference-toggles'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
@@ -17,6 +18,7 @@ import { useAppMode, type SubscriptionInfo } from '@/context/AppModeContext'
 import { formatDate, plural } from '@/lib/format'
 import { LEGAL } from '@/lib/legal'
 import { OPEN_FINANCE_ENABLED } from '@/lib/features'
+import { storeManageUrl } from '@/lib/plans'
 import { isNativeApp } from '@/lib/native-bridge'
 import { resizeImage } from '@/lib/resize-image'
 import { createClient } from '@/lib/supabase/client'
@@ -31,17 +33,9 @@ const SECONDARY_BUTTON =
 
 const SIGN_IN_LABELS: Record<string, string> = { google: 'Google', email: 'e-mail', apple: 'Apple' }
 
-// Valores que a RevenueCat grava em subscriptions.store. A compra pode ter sido feita em
-// outro aparelho, então quem decide é a loja da assinatura, e não o aparelho atual.
-const MANAGE_URLS: Record<string, string> = {
-  APP_STORE: 'https://apps.apple.com/account/subscriptions',
-  MAC_APP_STORE: 'https://apps.apple.com/account/subscriptions',
-  PLAY_STORE: 'https://play.google.com/store/account/subscriptions',
-}
-
 function manageUrl(subscription: SubscriptionInfo | null) {
-  if (subscription?.provider !== 'revenuecat' || !subscription.store) return null
-  return MANAGE_URLS[subscription.store.toUpperCase()] ?? null
+  if (subscription?.provider !== 'revenuecat') return null
+  return storeManageUrl(subscription.store)
 }
 
 function trialDaysLeft(periodEnd: string) {
@@ -450,11 +444,15 @@ export default function PerfilPage() {
                       </Link>
                     )}
 
-                    {manageLink && (
+                    {manageLink ? (
                       <a href={manageLink} target="_blank" rel="noopener noreferrer" className={ROW_LINK}>
-                        <span>Gerenciar assinatura</span>
+                        <span>Cancelar ou gerenciar assinatura</span>
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
+                    ) : subscription?.provider === 'revenuecat' && (
+                      <p className="text-xs leading-relaxed text-slate-400">
+                        Para cancelar, abra Assinaturas na App Store ou no Google Play, na conta em que você assinou.
+                      </p>
                     )}
 
                     {OPEN_FINANCE_ENABLED && (
@@ -598,11 +596,7 @@ export default function PerfilPage() {
           </button>
 
           {/* DOCUMENTOS */}
-          <p className="text-center text-xs text-slate-400">
-            <Link href="/termos" className="inline-block py-3 underline">Termos de Uso</Link>
-            {' · '}
-            <Link href="/privacidade" className="inline-block py-3 underline">Política de Privacidade</Link>
-          </p>
+          <LegalFooter />
 
           {/* SEUS DADOS */}
           <section className={CARD}>

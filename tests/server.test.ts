@@ -432,7 +432,7 @@ describe('rotina diária', () => {
 
   it('sem Resend configurado, só faz a limpeza e não falha', async () => {
     const lt = vi.fn().mockResolvedValue({ error: null })
-    admin.from.mockReturnValue({ delete: () => ({ lt }) })
+    admin.from.mockReturnValue({ delete: () => ({ lt, in: () => ({ lt }) }) })
     const response = await dailyCron(cronRequest('Bearer cron-secreto'))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
@@ -445,6 +445,8 @@ describe('rotina diária', () => {
       gamification: { users: 0, pending: 0, pushes: 0 },
     })
     expect(admin.from).toHaveBeenCalledWith('rate_limits')
+    // Retenção: o registro de envios antigo é apagado, mas o das conquistas fica.
+    expect(admin.from).toHaveBeenCalledWith('notification_log')
     // O histórico das carteiras e as conquistas são gravados mesmo sem canal de aviso configurado.
     expect(marketJobs.runMarketJobs).toHaveBeenCalledWith(admin, expect.any(String), { email: false, push: false })
     expect(gamificationJobs.runGamificationJobs).toHaveBeenCalledWith(admin, expect.any(String), { push: false })
@@ -452,7 +454,7 @@ describe('rotina diária', () => {
 
   it('a falha das conquistas não derruba a rotina', async () => {
     const lt = vi.fn().mockResolvedValue({ error: null })
-    admin.from.mockReturnValue({ delete: () => ({ lt }) })
+    admin.from.mockReturnValue({ delete: () => ({ lt, in: () => ({ lt }) }) })
     gamificationJobs.runGamificationJobs.mockRejectedValueOnce(new Error('falhou'))
     const response = await dailyCron(cronRequest('Bearer cron-secreto'))
     expect(response.status).toBe(200)
@@ -461,7 +463,7 @@ describe('rotina diária', () => {
 
   it('atualiza os comunicados da CVM mesmo sem e-mail, e a falha deles não derruba a rotina', async () => {
     const lt = vi.fn().mockResolvedValue({ error: null })
-    admin.from.mockReturnValue({ delete: () => ({ lt }) })
+    admin.from.mockReturnValue({ delete: () => ({ lt, in: () => ({ lt }) }) })
     cvmSync.syncCvmAnnouncements.mockRejectedValueOnce(new Error('CVM fora do ar'))
     const response = await dailyCron(cronRequest('Bearer cron-secreto'))
     expect(response.status).toBe(200)
@@ -471,7 +473,7 @@ describe('rotina diária', () => {
 
   it('o informe de FIIs fora do ar não derruba a rotina', async () => {
     const lt = vi.fn().mockResolvedValue({ error: null })
-    admin.from.mockReturnValue({ delete: () => ({ lt }) })
+    admin.from.mockReturnValue({ delete: () => ({ lt, in: () => ({ lt }) }) })
     fiiSync.syncFiiMonthly.mockRejectedValueOnce(new Error('CVM fora do ar'))
     const response = await dailyCron(cronRequest('Bearer cron-secreto'))
     expect(response.status).toBe(200)

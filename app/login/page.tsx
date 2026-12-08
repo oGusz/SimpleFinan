@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { login, requestPasswordReset, resendConfirmation, signup } from '@/app/actions/auth'
 import { PasswordInput, PasswordRequirements } from '@/components/password-requirements'
 import { Field } from '@/components/ui/field'
+import { ConsentFields, EMPTY_CONSENT } from '@/components/consent-fields'
+import { LegalFooter } from '@/components/legal-footer'
 import { clearAccountCache } from '@/lib/account-cache'
 import { isStrongPassword } from '@/lib/password-rules'
 import { resetAnalytics, trackAfterLogin } from '@/lib/analytics'
@@ -51,6 +52,7 @@ export default function LoginPage() {
   const [lockCleared, setLockCleared] = useState(false)
   const [loading, setLoading] = useState(false)
   const [password, setPassword] = useState('')
+  const [consent, setConsent] = useState(EMPTY_CONSENT)
   const [resend, setResend] = useState<{ email: string; afterSignup: boolean } | null>(null)
   const [resending, setResending] = useState(false)
   const [cooldown, setCooldown] = useState(0)
@@ -108,6 +110,7 @@ export default function LoginPage() {
     setNotice(null)
     setResend(null)
     setPassword('')
+    setConsent(EMPTY_CONSENT)
   }
 
   const handleForgotPassword = async () => {
@@ -451,9 +454,11 @@ export default function LoginPage() {
 
           {mode === 'signup' && <PasswordRequirements id={REQUIREMENTS_ID} password={password} />}
 
+          {mode === 'signup' && <ConsentFields value={consent} onChange={setConsent} />}
+
           <button
             type="submit"
-            disabled={loading || (mode === 'signup' && !isStrongPassword(password))}
+            disabled={loading || (mode === 'signup' && (!isStrongPassword(password) || !consent.terms || !consent.adult))}
             aria-busy={loading}
             className="w-full h-12 mt-2 rounded-xl bg-emerald-700 font-semibold text-sm text-white shadow-lg shadow-emerald-950/20 active:scale-[0.98] hover:bg-emerald-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
@@ -470,11 +475,14 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400">
-          Ao continuar, você concorda com os{' '}
-          <Link href="/termos" className="underline">Termos de Uso</Link> e a{' '}
-          <Link href="/privacidade" className="underline">Política de Privacidade</Link>.
-        </p>
+        {showSocial && (
+          <p className="text-center text-xs text-slate-400">
+            Quem entra pela primeira vez com Google{APPLE_LOGIN_ENABLED ? ', Apple' : ''} ou Facebook aceita os Termos e a
+            Política na tela seguinte, antes de usar o app.
+          </p>
+        )}
+
+        <LegalFooter />
 
       </div>
     </main>
