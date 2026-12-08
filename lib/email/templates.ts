@@ -16,12 +16,49 @@ export const UNSUBSCRIBE_MARK = '<!--descadastro-->'
 
 const REMINDERS_FOOTER = `Para parar de receber, desative os lembretes em Perfil, no app.${UNSUBSCRIBE_MARK}`
 
-function layout(title: string, body: string, appUrl: string, footer = REMINDERS_FOOTER) {
-  return `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0f172a">
-<h2 style="color:#059669">${escapeHtml(title)}</h2>
-${body}
-<p><a href="${escapeHtml(appUrl)}" style="color:#059669">Abrir o SimpleFinan</a></p>
-<p style="font-size:12px;color:#64748b">${footer}</p>
+// Cores da marca. E-mail não lê CSS externo nem variáveis: tudo vai inline, em tabelas.
+const BRAND = {
+  header: '#1C2420',
+  primary: '#3DDC97',
+  primaryDark: '#0F7A4F',
+  text: '#1C2420',
+  muted: '#5B6B63',
+  line: '#E3ECE6',
+  page: '#F1F5F2',
+  coral: '#D9472F',
+  coralBg: '#FFE9E4',
+  amberBg: '#FFF4D6',
+  amber: '#8A5A00',
+}
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+
+const link = (href: string, label: string) =>
+  `<a href="${escapeHtml(href)}" style="color:${BRAND.primaryDark};font-weight:600;text-decoration:underline">${label}</a>`
+
+function badge(label: string, tone: 'today' | 'soon') {
+  const [bg, color] = tone === 'today' ? [BRAND.coralBg, BRAND.coral] : [BRAND.amberBg, BRAND.amber]
+  return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:${bg};color:${color};font-size:12px;font-weight:700">${label}</span>`
+}
+
+function layout(title: string, body: string, appUrl: string, footer = REMINDERS_FOOTER, cta = 'Abrir o SimpleFinan') {
+  const base = appUrl.replace(/\/[^/]*#.*$/, '').replace(/\/$/, '')
+  return `<div style="margin:0;padding:24px 12px;background:${BRAND.page};font-family:${FONT};color:${BRAND.text}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;border-collapse:separate">
+<tr><td style="background:${BRAND.header};border-radius:16px 16px 0 0;padding:20px 24px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle"><img src="${escapeHtml(`${base}/icon-192.png`)}" width="32" height="32" alt="" style="display:block;border-radius:8px;border:0"></td>
+<td style="vertical-align:middle;padding-left:10px;color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.2px">SimpleFinan</td>
+</tr></table>
+</td></tr>
+<tr><td style="background:#FFFFFF;padding:28px 24px 8px;border-radius:0 0 16px 16px">
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:${BRAND.text}">${escapeHtml(title)}</h1>
+<div style="font-size:15px;line-height:1.55;color:${BRAND.text}">${body}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px"><tr><td style="border-radius:10px;background:${BRAND.primary}">
+<a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:12px 22px;color:${BRAND.header};font-weight:700;font-size:15px;text-decoration:none">${cta}</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:16px 8px;font-size:12px;line-height:1.5;color:${BRAND.muted};text-align:center">${footer}</td></tr>
+</table>
 </div>`
 }
 
@@ -31,19 +68,42 @@ export function billReminderEmail(
   today?: string,
 ) {
   const isToday = (bill: { due_date: string }) => today !== undefined && bill.due_date.slice(0, 10) === today
-  const items = bills
+  const rows = bills
     .map((bill) => {
       const [year, month, day] = bill.due_date.slice(0, 10).split('-')
-      const when = isToday(bill) ? '<strong>vence hoje</strong>' : `vence em ${day}/${month}/${year}`
-      return `<li>${escapeHtml(bill.title || 'Conta')}: ${money(Number(bill.amount) || 0)}, ${when}</li>`
+      const days = today ? Math.round((Date.parse(bill.due_date.slice(0, 10)) - Date.parse(today)) / 86_400_000) : null
+      const label = days === 0 ? 'vence hoje' : days === 1 ? 'vence amanhã' : days !== null && days > 1 ? `vence em ${days} dias` : 'vence'
+      const when = badge(label, days === 0 ? 'today' : 'soon')
+      return `<tr>
+<td style="padding:12px 0;border-bottom:1px solid ${BRAND.line}">
+<div style="font-weight:600">${escapeHtml(bill.title || 'Conta')}</div>
+<div style="margin-top:4px">${when} <span style="color:${BRAND.muted};font-size:12px">${day}/${month}/${year}</span></div>
+</td>
+<td style="padding:12px 0;border-bottom:1px solid ${BRAND.line};text-align:right;font-weight:700;white-space:nowrap">${money(Number(bill.amount) || 0)}</td>
+</tr>`
     })
     .join('')
+  const total = bills.reduce((sum, bill) => sum + (Number(bill.amount) || 0), 0)
+  const totalRow =
+    bills.length > 1
+      ? `<tr><td style="padding:12px 0;color:${BRAND.muted}">Total</td><td style="padding:12px 0;text-align:right;font-weight:700;font-size:17px;white-space:nowrap">${money(total)}</td></tr>`
+      : ''
 
   const allToday = bills.length > 0 && bills.every(isToday)
   const verb = allToday ? 'vencendo hoje' : 'vencendo'
+  const intro = allToday
+    ? 'Pague hoje para não ter multa nem juros.'
+    : 'Um lembrete para você se organizar antes do vencimento.'
   return {
     subject: bills.length === 1 ? `Você tem uma conta ${verb}` : `Você tem ${bills.length} contas ${verb}`,
-    html: layout(allToday ? 'Contas que vencem hoje' : 'Contas para os próximos dias', `<ul>${items}</ul>`, appUrl),
+    html: layout(
+      allToday ? 'Contas que vencem hoje' : 'Contas para os próximos dias',
+      `<p style="margin:0 0 8px;color:${BRAND.muted}">${intro}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:15px">${rows}${totalRow}</table>`,
+      appUrl,
+      REMINDERS_FOOTER,
+      'Ver minhas contas',
+    ),
   }
 }
 
@@ -69,14 +129,18 @@ export function monthlySummaryEmail(
 ) {
   // Só quem é Premium recebe o link: para os demais, a página mostraria apenas o convite para assinar.
   const reportLink = summary.reportMonth
-    ? `<p><a href="${escapeHtml(`${appUrl}/relatorio?mes=${summary.reportMonth}`)}" style="color:#059669">Ver o relatório completo do mês</a>: carteira contra CDI e Ibovespa, proventos e metas.</p>`
+    ? `<p><a href="${escapeHtml(`${appUrl}/relatorio?mes=${summary.reportMonth}`)}" style="color:#0F7A4F;font-weight:600">Ver o relatório completo do mês</a>: carteira contra CDI e Ibovespa, proventos e metas.</p>`
     : ''
   return {
     subject: `Seu resumo de ${summary.monthLabel}`,
     html: layout(
       `Resumo de ${summary.monthLabel}`,
-      `<p>Total em contas: <strong>${money(summary.total)}</strong> (${summary.count} no mês)</p>
-<p>Pago: ${money(summary.paid)}<br>Em aberto: ${money(summary.pending)}</p>${reportLink}`,
+      `<p style="margin:0 0 12px;color:${BRAND.muted}">${summary.count} ${summary.count === 1 ? 'conta' : 'contas'} no mês</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0 8px">
+<tr><td style="padding:12px 14px;background:${BRAND.page};border-radius:10px 0 0 10px">Total em contas</td><td style="padding:12px 14px;background:${BRAND.page};border-radius:0 10px 10px 0;text-align:right;font-weight:700">${money(summary.total)}</td></tr>
+<tr><td style="padding:12px 14px">Pago</td><td style="padding:12px 14px;text-align:right;font-weight:700;color:${BRAND.primaryDark}">${money(summary.paid)}</td></tr>
+<tr><td style="padding:12px 14px">Em aberto</td><td style="padding:12px 14px;text-align:right;font-weight:700;color:${summary.pending > 0 ? BRAND.coral : BRAND.text}">${money(summary.pending)}</td></tr>
+</table>${reportLink}`,
       appUrl,
     ),
   }
@@ -91,7 +155,7 @@ export function priceAlertEmail(alert: { ticker: string; direction: 'above' | 'b
       subject,
       `<p>Seu alerta de ${escapeHtml(alert.ticker)} ${alert.direction === 'above' ? 'acima' : 'abaixo'} de <strong>${money(alert.target)}</strong> foi atingido.</p>
 <p>Cotação no último fechamento: <strong>${money(alert.price)}</strong>. O alerta foi desligado; crie outro em Alertas, no app.</p>
-<p style="font-size:12px;color:#64748b">Aviso informativo, verificado uma vez por dia. Não é recomendação de compra ou venda.</p>`,
+<p style="font-size:12px;color:#5B6B63">Aviso informativo, verificado uma vez por dia. Não é recomendação de compra ou venda.</p>`,
       appUrl,
     ),
   }
@@ -101,7 +165,7 @@ export function announcementsEmail(items: { tickers: string[]; category: string;
   const list = items
     .map(
       (item) =>
-        `<li style="margin-bottom:8px"><strong>${escapeHtml(item.tickers.join(', '))}</strong> · ${escapeHtml(item.category)}<br>${escapeHtml(item.subject)}<br><a href="${escapeHtml(item.url)}" style="color:#059669">Ler na CVM</a></li>`,
+        `<li style="margin-bottom:8px"><strong>${escapeHtml(item.tickers.join(', '))}</strong> · ${escapeHtml(item.category)}<br>${escapeHtml(item.subject)}<br>${link(item.url, 'Ler na CVM')}</li>`,
     )
     .join('')
   const subject = items.length === 1 ? `Novo comunicado de ${items[0].tickers[0]}` : `${items.length} novos comunicados das suas empresas`
@@ -113,7 +177,7 @@ export function renewalNoticeEmail(renewal: { renewDate: string; manageUrl: stri
   const [year, month, day] = renewal.renewDate.slice(0, 10).split('-')
   const subject = `Sua assinatura Premium renova em ${day}/${month}/${year}`
   const manage = renewal.manageUrl
-    ? `<a href="${escapeHtml(renewal.manageUrl)}" style="color:#059669">Gerenciar ou cancelar a assinatura na loja</a>`
+    ? link(renewal.manageUrl, 'Gerenciar ou cancelar a assinatura na loja')
     : 'Para cancelar, abra Assinaturas na App Store ou no Google Play.'
   return {
     subject,
