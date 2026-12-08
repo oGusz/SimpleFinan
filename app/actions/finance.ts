@@ -16,6 +16,7 @@ import {
   todayInBrazil,
   transactionsToHistory,
 } from '@/lib/finance-insights'
+import { isGoalColor, isGoalIcon } from '@/lib/goal-style'
 import { hasPremiumAccess } from '@/lib/plans'
 import { buildRecurringRows, monthKey, normalizeBillTitle, type BillSkip } from '@/lib/recurring-bills'
 import { createClient } from '@/lib/supabase/server'
@@ -50,6 +51,9 @@ export interface Goal {
   monthly_contribution: number
   deadline?: string
   category?: string
+  /** Ícone e cor escolhidos (lib/goal-style). Vazios até rodar migration_goal_style.sql. */
+  icon?: string | null
+  color?: string | null
   user_id?: string
   created_at?: string
 }
@@ -744,6 +748,8 @@ export async function createGoal(goal: {
   monthly_contribution?: number
   deadline?: string
   category?: string
+  icon?: string
+  color?: string
 }): Promise<ActionResult> {
   return guarded('Erro ao criar meta', async () => {
     const { supabase, user } = await getAuthUser()
@@ -765,17 +771,24 @@ export async function createGoal(goal: {
       return actionError('O prazo não pode ser anterior a hoje.')
     }
 
-    const { error } = await supabase.from('goals').insert([
-      {
-        user_id: user.id,
-        title,
-        target_amount: goal.target_amount,
-        current_amount: goal.current_amount || 0,
-        monthly_contribution: goal.monthly_contribution || 0,
-        deadline: goal.deadline || null,
-        category: goal.category || 'other',
-      },
-    ])
+    const row = {
+      user_id: user.id,
+      title,
+      target_amount: goal.target_amount,
+      current_amount: goal.current_amount || 0,
+      monthly_contribution: goal.monthly_contribution || 0,
+      deadline: goal.deadline || null,
+      category: goal.category || 'other',
+    }
+    const style = {
+      ...(isGoalIcon(goal.icon) ? { icon: goal.icon } : {}),
+      ...(isGoalColor(goal.color) ? { color: goal.color } : {}),
+    }
+    let { error } = await supabase.from('goals').insert([{ ...row, ...style }])
+    // Banco sem migration_goal_style.sql: salva a meta sem o visual, que cai no padrão da categoria.
+    if (error && Object.keys(style).length > 0 && isMissingColumnError(error)) {
+      ;({ error } = await supabase.from('goals').insert([row]))
+    }
     if (error) throw error
 
     revalidatePath('/')
@@ -823,6 +836,30 @@ export async function addFundsToGoal(id: string, additionalAmount: number): Prom
     }
 
     return actionError('O saldo desta meta mudou em outro aparelho. Confira e tente de novo.')
+  })
+}
+
+// 8b. Trocar ícone e cor da meta
+export async function updateGoalStyle(id: string, style: { icon: string; color: string }): Promise<ActionResult> {
+  return guarded('Erro ao personalizar meta', async () => {
+    const { supabase, user } = await getAuthUser()
+    if (!user) return actionError(NOT_AUTHENTICATED)
+    if (!isGoalIcon(style.icon) || !isGoalColor(style.color)) return actionError('Escolha um ícone e uma cor da lista.')
+
+    const { data, error } = await supabase
+      .from('goals')
+      .update({ icon: style.icon, color: style.color })
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .select('id')
+    if (error && isMissingColumnError(error)) {
+      return actionError('A personalização das metas ainda não está disponível. Tente de novo mais tarde.')
+    }
+    if (error) throw error
+    if (!data?.length) return actionError('Meta não encontrada.')
+
+    revalidatePath('/')
+    return actionOk()
   })
 }
 

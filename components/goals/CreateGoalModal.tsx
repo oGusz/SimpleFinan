@@ -10,6 +10,9 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { useToast } from '@/components/ui/toast'
 import { todayInBrazil } from '@/lib/finance-insights'
 import { GOAL_CATEGORIES, normalizeGoalCategory } from '@/lib/goal-categories'
+import { defaultGoalStyle, GOAL_COLORS, GOAL_ICONS, type GoalColorKey, type GoalIconKey } from '@/lib/goal-style'
+import { GoalStylePicker } from '@/components/goals/GoalStylePicker'
+import { GoalTree } from '@/components/goals/GoalTree'
 import { MAX_TITLE_LENGTH } from '@/lib/validation'
 import { refreshGamification } from '@/components/gamification-data'
 
@@ -42,6 +45,9 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
   const [currentAmount, setCurrentAmount] = useState<number | null>(null)
   const [monthlyContribution, setMonthlyContribution] = useState<number | null>(null)
   const [deadline, setDeadline] = useState('')
+  // Sem escolha, o visual segue a categoria; depois de escolher, fica o que a pessoa escolheu.
+  const [style, setStyle] = useState<{ icon: GoalIconKey; color: GoalColorKey } | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -57,6 +63,8 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
       setCurrentAmount(null)
       setMonthlyContribution(null)
       setDeadline('')
+      setStyle(null)
+      setPickerOpen(false)
       setFieldErrors({})
       setFormError(null)
     }
@@ -75,6 +83,9 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
 
   const today = todayInBrazil()
   const isIncome = category === 'income'
+  const effectiveStyle = style ?? defaultGoalStyle(category)
+  const StyleIcon = GOAL_ICONS[effectiveStyle.icon]
+  const styleHex = GOAL_COLORS[effectiveStyle.color].hex
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -97,6 +108,8 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
         // Na renda passiva, o progresso vem da carteira: nada fica guardado na meta.
         current_amount: isIncome ? 0 : (currentAmount ?? 0),
         monthly_contribution: isIncome ? 0 : (monthlyContribution ?? 0),
+        icon: effectiveStyle.icon,
+        color: effectiveStyle.color,
         category,
         deadline: deadline || undefined,
       })
@@ -180,6 +193,38 @@ export function CreateGoalModal({ open, onOpenChange, hideTrigger, onSaved, init
               </select>
             )}
           </Field>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium text-slate-200">Cara da meta</legend>
+            <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/40 p-3">
+              <span
+                className="relative flex size-16 shrink-0 items-center justify-center rounded-2xl"
+                style={{ backgroundColor: `${styleHex}1A` }}
+              >
+                <GoalTree percent={15} color={styleHex} className="size-14" />
+                <span
+                  className="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border-2 border-slate-900"
+                  style={{ backgroundColor: styleHex }}
+                >
+                  <StyleIcon className="size-3.5 text-slate-950" aria-hidden="true" />
+                </span>
+              </span>
+              <p className="min-w-0 flex-1 text-xs text-slate-400">
+                Toda meta começa como semente e vira árvore quando chega ao valor alvo.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                aria-expanded={pickerOpen}
+                onClick={() => setPickerOpen((current) => !current)}
+              >
+                {pickerOpen ? 'Pronto' : 'Mudar'}
+              </Button>
+            </div>
+            {pickerOpen && (
+              <GoalStylePicker icon={effectiveStyle.icon} color={effectiveStyle.color} onChange={setStyle} disabled={loading} />
+            )}
+          </fieldset>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
