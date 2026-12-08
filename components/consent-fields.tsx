@@ -20,7 +20,7 @@ function Checkbox({ name, checked, onChange, required, children }: {
         checked={checked}
         required={required}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-emerald-600"
+        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-emerald-400"
       />
       <span>{children}</span>
     </label>

@@ -71,7 +71,7 @@ export function PasswordInput({
         autoCorrect="off"
         spellCheck={false}
         aria-describedby={describedBy}
-        className="w-full h-12 rounded-xl bg-slate-900 border border-slate-800 pl-10 pr-12 text-base text-foreground placeholder:text-slate-400 focus:border-emerald-500 transition-colors"
+        className="w-full h-12 rounded-xl bg-slate-950/60 border border-slate-700 pl-10 pr-12 text-base text-foreground placeholder:text-slate-400 hover:border-slate-600 focus:border-emerald-400 transition-colors"
       />
       <button
         type="button"

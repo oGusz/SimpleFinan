@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { login, requestPasswordReset, resendConfirmation, signup } from '@/app/actions/auth'
 import { PasswordInput, PasswordRequirements } from '@/components/password-requirements'
 import { Field } from '@/components/ui/field'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ConsentFields, EMPTY_CONSENT } from '@/components/consent-fields'
 import { LegalFooter } from '@/components/legal-footer'
 import { clearAccountCache } from '@/lib/account-cache'
@@ -18,7 +19,7 @@ import { mutate as clearCache } from 'swr'
 import { Mail, AlertCircle, Loader2, User } from 'lucide-react'
 
 const INPUT_CLASS =
-  'w-full h-12 rounded-xl bg-slate-900 border border-slate-800 pl-10 pr-4 text-base text-foreground placeholder:text-slate-400 focus:border-emerald-500 transition-colors'
+  'w-full h-12 rounded-xl bg-slate-950/60 border border-slate-700 pl-10 pr-4 text-base text-foreground placeholder:text-slate-400 hover:border-slate-600 focus:border-emerald-400 transition-colors'
 
 // O provedor Apple está desativado no Supabase: o botão só apareceria para dar erro.
 const APPLE_LOGIN_ENABLED = process.env.NEXT_PUBLIC_APPLE_LOGIN_ENABLED === 'true'
@@ -253,50 +254,32 @@ export default function LoginPage() {
         <div className="text-center flex flex-col gap-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo.svg" alt="" className="mx-auto h-12 w-12" />
-          <h1 className="text-2xl font-bold tracking-tight mt-2">SimpleFinan</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight mt-2">SimpleFinan</h1>
           <p className="text-xs text-muted-foreground">
             Controle financeiro e investimentos na palma da mão
           </p>
         </div>
 
-        {/* SEGMENTED CONTROL (IOS STYLE) */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold">
-          <button
-            type="button"
-            onClick={() => switchMode('login')}
-            aria-pressed={mode === 'login'}
-            className={`min-h-11 rounded-lg transition-all ${
-              mode === 'login'
-                ? 'bg-slate-800 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Entrar
-          </button>
-          <button
-            type="button"
-            onClick={() => switchMode('signup')}
-            aria-pressed={mode === 'signup'}
-            className={`min-h-11 rounded-lg transition-all ${
-              mode === 'signup'
-                ? 'bg-slate-800 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Cadastrar
-          </button>
-        </div>
+        <SegmentedControl
+          label="Entrar ou criar conta"
+          value={mode}
+          onChange={switchMode}
+          options={[
+            { id: 'login', label: 'Entrar' },
+            { id: 'signup', label: 'Cadastrar' },
+          ]}
+        />
 
         {/* FEEDBACK */}
         {error && (
-          <div role="alert" className="flex items-center gap-2 p-3 text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
+          <div role="alert" className="flex items-center gap-2 p-3 text-sm text-rose-300 bg-rose-500/15 rounded-2xl">
             <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
             <p>{error}</p>
           </div>
         )}
 
         {notice && (
-          <div role="status" className="p-3 text-sm text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+          <div role="status" className="p-3 text-sm text-emerald-300 bg-emerald-500/15 rounded-2xl">
             {notice}
           </div>
         )}
@@ -336,7 +319,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => handleOAuth('google')}
                 disabled={loading}
-                className="w-full h-12 flex items-center justify-center gap-3 rounded-xl bg-slate-900 border border-slate-800 text-sm font-medium hover:bg-slate-800/80 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full h-12 flex items-center justify-center gap-3 rounded-xl bg-slate-800 border border-slate-700/60 text-sm font-semibold hover:bg-slate-700/80 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24">
                   <path
@@ -460,7 +443,7 @@ export default function LoginPage() {
             type="submit"
             disabled={loading || (mode === 'signup' && (!isStrongPassword(password) || !consent.terms || !consent.adult))}
             aria-busy={loading}
-            className="w-full h-12 mt-2 rounded-xl bg-emerald-700 font-semibold text-sm text-white shadow-lg shadow-emerald-950/20 active:scale-[0.98] hover:bg-emerald-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-12 mt-2 rounded-xl bg-primary font-semibold text-base text-primary-foreground active:scale-[0.98] hover:bg-primary/85 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <>
