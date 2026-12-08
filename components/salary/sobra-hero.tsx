@@ -56,7 +56,7 @@ export function SobraHero({ plan, today }: { plan: SalaryPlan; today: string }) 
   return (
     <Link
       href="/salario"
-      className="group relative block overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#26302B] to-[#1F2824] p-5 shadow-lg shadow-black/30"
+      className="group relative block overflow-hidden rounded-[2rem] p-5 hero-surface"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 pt-1">
@@ -67,7 +67,7 @@ export function SobraHero({ plan, today }: { plan: SalaryPlan; today: string }) 
           <p
             className={cn(
               'mt-1 font-display text-5xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]',
-              short ? 'text-[#FF8A78]' : 'text-amber-300',
+              short ? 'text-[#FF8A78] [:root[data-theme=light]_&]:text-rose-300' : 'text-amber-300',
             )}
           >
             <AnimatedNumber value={view.amount} format={whole} />
