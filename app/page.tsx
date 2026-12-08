@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
+import { safeGet, safeRemove, safeSet } from '@/lib/safe-storage'
 import { ChevronRight } from 'lucide-react'
 
 import { SummaryBar } from '@/components/summary-bar'
@@ -36,9 +37,13 @@ interface UserProfile {
   avatarUrl: string | null
 }
 
-function DashboardSkeleton() {
+const HERO_FLAG = 'simplefinan:home-hero'
+
+/** Com o "vai sobrar" da última visita, o esqueleto já reserva o espaço dele: a tela não pula ao carregar. */
+function DashboardSkeleton({ hero }: { hero: boolean }) {
   return (
     <div className="flex flex-col gap-4" role="status" aria-label="Carregando seu painel">
+      {hero && <div className="skeleton h-56 rounded-[2rem]" />}
       <div className={`h-28 ${SKELETON_CLASS}`} />
       <div className={`h-14 ${SKELETON_CLASS}`} />
       <div className={`h-14 ${SKELETON_CLASS}`} />
@@ -91,13 +96,31 @@ export default function Page() {
   const showingOtherMonth = Boolean(shown) && dataForMonth === undefined
   // Se a troca de mês falhar, o mês anterior não pode continuar na tela como se fosse o escolhido.
   const dashboard = dashboardError && showingOtherMonth ? undefined : shown
-  // Mesma chave do cartão do salário: uma busca só. Espera o painel, que cria as recorrentes do mês.
-  const { data: salaryPlan } = useSWR(dataForMonth ? SALARY_PLAN_KEY : null, () => getSalaryPlan(), {
+  // O painel do mês atual já traz o planejamento do salário: sem esperar outra ida ao servidor.
+  // Em outro mês, o cartão do salário busca sozinho pela mesma chave.
+  const { mutate: mutateCache } = useSWRConfig()
+  const dashboardPlan = dataForMonth?.salaryPlan ?? null
+  useEffect(() => {
+    if (dashboardPlan) void mutateCache(SALARY_PLAN_KEY, dashboardPlan, { revalidate: false })
+  }, [dashboardPlan, mutateCache])
+  const { data: cachedPlan } = useSWR(dataForMonth && !dashboardPlan ? SALARY_PLAN_KEY : null, () => getSalaryPlan(), {
     revalidateOnFocus: false,
   })
+  const salaryPlan = dashboardPlan ?? cachedPlan
+  // Só um sim ou não fica guardado no aparelho, nunca valores.
+  const [expectsHero, setExpectsHero] = useState(false)
+  useEffect(() => {
+    setExpectsHero(safeGet(HERO_FLAG) === '1')
+  }, [])
+
   // A sobra é do mês corrente: em outro mês, o início volta ao resumo de contas.
   const sobraPlan =
     isCurrentMonth && salaryPlan?.status === 'ready' && salaryPlan.plan.income > 0 ? salaryPlan.plan : null
+  useEffect(() => {
+    if (!isCurrentMonth || !salaryPlan) return
+    if (sobraPlan) safeSet(HERO_FLAG, '1')
+    else safeRemove(HERO_FLAG)
+  }, [isCurrentMonth, salaryPlan, sobraPlan])
   const dimClass = `transition-opacity ${showingOtherMonth && isValidating ? 'opacity-60' : ''}`
 
   const bills = dashboard?.bills ?? NO_BILLS
@@ -213,7 +236,7 @@ export default function Page() {
           </section>
         </>
       ) : !dashboard || waitingPortfolio ? (
-        <DashboardSkeleton />
+        <DashboardSkeleton hero={expectsHero} />
       ) : isNewAccount ? (
         <>
           <section className="surface p-4">
