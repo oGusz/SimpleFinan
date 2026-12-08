@@ -137,7 +137,7 @@ export default function RelatorioPage() {
         <div className={isLoading ? 'space-y-4 opacity-60 transition-opacity' : 'space-y-4'} aria-busy={isLoading}>
           <Card title="Contas">
             {report.bills.count === 0 ? (
-              <p className="text-sm text-slate-400">Nenhuma conta neste mês.</p>
+              <p className="text-sm text-slate-400">Mês sem contas lançadas.</p>
             ) : (
               <>
                 <dl className="grid grid-cols-3 gap-2">
@@ -224,7 +224,7 @@ export default function RelatorioPage() {
 
           <Card title="Metas">
             {report.goals.length === 0 ? (
-              <p className="text-sm text-slate-400">Nenhuma meta cadastrada.</p>
+              <p className="text-sm text-slate-400">Ainda sem metas. Que tal plantar a primeira? 🌱</p>
             ) : (
               <ul className="space-y-3">
                 {report.goals.map((goal) => (

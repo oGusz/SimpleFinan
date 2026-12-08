@@ -239,7 +239,7 @@ export function CompanyNews() {
             ? `${ticker} não publicou comunicados deste tipo no período.`
             : scope === 'mine'
               ? 'As empresas da sua carteira não publicaram comunicados deste tipo no período.'
-              : 'Nenhuma empresa publicou fato relevante nos últimos 7 dias.'}
+              : 'Semana calma: nenhuma empresa publicou fato relevante nos últimos 7 dias.'}
         </p>
       ) : (
         <>

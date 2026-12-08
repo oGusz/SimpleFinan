@@ -1,10 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ChevronRight, CreditCard as CardIcon, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronRight, CreditCard as CardIcon, PartyPopper, Pencil, Plus, Trash2 } from 'lucide-react'
 
 import { BackButton } from '@/components/back-button'
 import { BillIcon } from '@/components/bills/BillIcon'
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Field, fieldControlClass } from '@/components/ui/field'
 import { ConfirmDialog, Modal } from '@/components/ui/modal'
 import { MoneyInput } from '@/components/ui/money-input'
+import { CelebrationBurst, tapFeedback } from '@/components/ui/motion'
 import { useToast } from '@/components/ui/toast'
 
 import { addPurchase, deleteCard, deletePurchase, getCardsOverview, saveCard, type CardsData } from '@/app/actions/cards'
@@ -28,6 +29,7 @@ import {
   type Installment,
 } from '@/lib/credit-cards'
 import { formatBRL, formatDate } from '@/lib/format'
+import { safeGet, safeSet } from '@/lib/safe-storage'
 import { cn } from '@/lib/utils'
 
 const SKELETON_CLASS = 'animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60'
@@ -218,7 +220,8 @@ function CardTile({ summary, onEdit }: { summary: CardSummary; onEdit: () => voi
   const width = ceiling ? Math.min(100, (openBill / ceiling) * 100) : 0
 
   return (
-    <article className={CARD_CLASS} aria-label={card.name}>
+    <article className={cn(CARD_CLASS, 'relative')} aria-label={card.name}>
+      {summary.closedUnderCeiling && <UnderCeilingCheer card={card} closed={summary.closedUnderCeiling} />}
       <header className="flex items-center gap-3">
         <BillIcon bill={{ title: card.name, category: 'Cartão de Crédito' }} className="size-6 text-slate-300" logoClassName="size-9" />
         <div className="min-w-0 flex-1">
@@ -261,6 +264,40 @@ function CardTile({ summary, onEdit }: { summary: CardSummary; onEdit: () => voi
         <Row label="Parcelas nas faturas seguintes" value={money(summary.futureCommitted)} className="text-amber-300" />
       )}
     </article>
+  )
+}
+
+/** Faixa de parabéns quando a fatura fechou dentro do teto. O confete sai uma vez só por fatura. */
+function UnderCeilingCheer({
+  card,
+  closed,
+}: {
+  card: CreditCard
+  closed: NonNullable<CardSummary['closedUnderCeiling']>
+}) {
+  const [burst, setBurst] = useState(0)
+
+  useEffect(() => {
+    const key = `simplefinan:cheer:card:${card.id}:${closed.billKey}`
+    if (safeGet(key)) return
+    safeSet(key, '1')
+    tapFeedback()
+    setBurst(1)
+  }, [card.id, closed.billKey])
+
+  return (
+    <>
+      <CelebrationBurst trigger={burst} scale={0.8} />
+      <p
+        role="status"
+        className="mb-3 flex items-center gap-2 rounded-xl bg-emerald-500/15 px-3 py-2 text-sm text-emerald-200"
+      >
+        <PartyPopper className="size-4 shrink-0 text-[#FFC857]" aria-hidden="true" />
+        <span>
+          A fatura de {monthLabel(closed.billKey)} fechou em {money(closed.total)}, dentro do teto. Mandou bem!
+        </span>
+      </p>
+    </>
   )
 }
 
@@ -320,7 +357,7 @@ function UpcomingBills({ overview, onChange }: { overview: CardsOverview; onChan
       </div>
 
       {bill.cards.length === 0 ? (
-        <p className="text-sm text-slate-400">Nenhuma compra lançada vence em {monthLabel(bill.billKey, true)}.</p>
+        <p className="text-sm text-slate-400">Fatura de {monthLabel(bill.billKey, true)} limpinha até agora. Nenhuma compra vence nela.</p>
       ) : (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-slate-300">

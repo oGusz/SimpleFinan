@@ -97,7 +97,7 @@ export function PortfolioTimeline({ bills, assets }: PortfolioTimelineProps) {
         </div>
 
         {items.length === 0 ? (
-          <p className="py-4 text-center text-sm text-slate-400">Nenhuma conta pendente nos próximos 30 dias.</p>
+          <p className="py-4 text-center text-sm text-slate-400">Nada para pagar nos próximos 30 dias. Respira 🌿</p>
         ) : (
           <ul className="divide-y divide-slate-800/80">
             {items.map((bill) => (
