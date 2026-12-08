@@ -76,6 +76,7 @@ Execute no SQL Editor do Supabase, nesta ordem, os arquivos de `lib/supabase/`:
 12. `migration_waitlist.sql` (lista de espera da conexão com bancos; sem ela, o botão "Quero conectar meus bancos" avisa que não está disponível)
 13. `migration_cards.sql` (tela Cartões, com teto de gasto e compras parceladas; sem ela, a tela avisa que não está disponível)
 14. `migration_consents.sql` (histórico de aceites dos Termos, da Política, da maioridade e dos e-mails de novidades; sem ela, só o último aceite fica guardado, na própria conta)
+15. `migration_goal_style.sql` (ícone e cor de cada meta; sem ela, as metas usam o ícone e a cor padrão da categoria e "Personalizar" avisa que não está disponível)
 
 Sem `migration_card_bills.sql`, as faturas de cartão somem sem nenhum aviso, porque o código tolera a falta da tabela. `migration_commercial.sql` depende dela e de `public.handle_updated_at`, criada em `schema.sql`.
 
