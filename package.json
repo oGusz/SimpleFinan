@@ -14,11 +14,14 @@
     "cap:android": "npm run cap:build && npx cap open android"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.20",
+    "@astryxdesign/theme-neutral": "^0.7.20",
     "@base-ui/react": "^1.5.0",
     "@capacitor/android": "^8.5.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/ios": "^8.5.1",
     "@sentry/nextjs": "^11.10.0",
+    "@stylexjs/stylex": "^0.19.2",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "@vercel/analytics": "1.6.1",

@@ -14,7 +14,10 @@ const VIEWPORT_CLASS = 'fixed inset-0 z-[70] flex justify-center'
 const POPUP_CLASS =
   // O Tailwind 4 anima por translate e scale, propriedades próprias que transform não cobre.
   'relative max-h-[85dvh] w-full max-w-md overflow-y-auto overscroll-contain border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl outline-none transition-[opacity,translate,scale] duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0'
-const CENTER_POPUP_CLASS = 'rounded-2xl data-ending-style:scale-95 data-starting-style:scale-95'
+const CENTER_POPUP_CLASS = 'rounded-3xl data-ending-style:scale-95 data-starting-style:scale-95'
+// No celular toda janela sobe de baixo, como a folha do Astryx; em tela larga fica no centro.
+const SHEET_POPUP_CLASS =
+  'rounded-t-3xl border-b-0 data-ending-style:translate-y-full data-starting-style:translate-y-full sm:rounded-3xl sm:border-b sm:data-ending-style:translate-y-0 sm:data-starting-style:translate-y-0 sm:data-ending-style:scale-95 sm:data-starting-style:scale-95'
 const FOOTER_CLASS =
   'sticky bottom-0 z-10 flex gap-2 border-t border-slate-800 bg-slate-900 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
 
@@ -101,6 +104,7 @@ export interface ModalProps {
   onOpenChange: (open: boolean) => void
   title: ReactNode
   description?: ReactNode
+  /** Mantido por compatibilidade: no celular toda janela já sobe de baixo. */
   variant?: 'center' | 'sheet'
   /** Fica sempre visível. Botão de envio aqui fora do form precisa de form='id-do-form'. */
   footer?: ReactNode
@@ -115,7 +119,6 @@ export function Modal({
   onOpenChange,
   title,
   description,
-  variant = 'center',
   footer,
   closeLabel = 'Fechar',
   onClosed,
@@ -124,8 +127,6 @@ export function Modal({
   const popupRef = useRef<HTMLDivElement>(null)
   const area = useVisibleArea(open)
   useNativeBackClose(open, () => onOpenChange(false))
-
-  const isSheet = variant === 'sheet'
 
   return (
     <Dialog.Root
@@ -140,7 +141,7 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Backdrop className={BACKDROP_CLASS} />
         <Dialog.Viewport
-          className={cn(VIEWPORT_CLASS, isSheet ? 'items-end sm:items-center sm:p-4' : 'items-center p-4')}
+          className={cn(VIEWPORT_CLASS, 'items-end sm:items-center sm:p-4')}
           style={area ? { top: area.top, height: area.height, bottom: 'auto' } : undefined}
           // Em React, eventos atravessam o portal: um clique aqui, mesmo fora do painel, ativaria a linha que abriu o modal.
           onClick={(event) => event.stopPropagation()}
@@ -152,26 +153,27 @@ export function Modal({
               openType === 'touch' ? true : (popupRef.current?.querySelector<HTMLElement>('input, select, textarea') ?? true)
             }
             style={area ? { maxHeight: `min(85dvh, ${area.height - 16}px)` } : undefined}
-            className={cn(
-              POPUP_CLASS,
-              isSheet
-                ? 'rounded-t-2xl border-b-0 data-ending-style:translate-y-full data-starting-style:translate-y-full sm:rounded-2xl sm:border-b'
-                : CENTER_POPUP_CLASS,
-            )}
+            className={cn(POPUP_CLASS, SHEET_POPUP_CLASS)}
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-slate-900 py-3 pr-2 pl-5">
-              <div className="min-w-0 py-2">
-                <Dialog.Title className="text-base font-semibold text-white">{title}</Dialog.Title>
-                {description && (
-                  <Dialog.Description className="mt-1 text-sm text-slate-400">{description}</Dialog.Description>
-                )}
+            <div className="sticky top-0 z-10 bg-slate-900">
+              {/* Alça da folha, só visual: no celular indica que a janela veio de baixo. */}
+              <div aria-hidden="true" className="flex justify-center pt-2 sm:hidden">
+                <span className="h-1 w-9 rounded-full bg-slate-700" />
               </div>
-              <Dialog.Close
-                aria-label={closeLabel}
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
-              >
-                <X className="size-5" aria-hidden="true" />
-              </Dialog.Close>
+              <div className="flex items-start justify-between gap-3 py-2 pr-2 pl-5 sm:py-3">
+                <div className="min-w-0 py-2">
+                  <Dialog.Title className="font-display text-lg font-semibold text-white">{title}</Dialog.Title>
+                  {description && (
+                    <Dialog.Description className="mt-1 text-sm text-slate-400">{description}</Dialog.Description>
+                  )}
+                </div>
+                <Dialog.Close
+                  aria-label={closeLabel}
+                  className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+                >
+                  <X className="size-5" aria-hidden="true" />
+                </Dialog.Close>
+              </div>
             </div>
             <div className={cn('px-5', footer ? 'pb-4' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]')}>
               {children}
@@ -240,7 +242,7 @@ export function ConfirmDialog({
             initialFocus={cancelRef}
             className={cn(POPUP_CLASS, CENTER_POPUP_CLASS, 'p-5')}
           >
-            <AlertDialog.Title className="text-base font-semibold text-white">{title}</AlertDialog.Title>
+            <AlertDialog.Title className="font-display text-lg font-semibold text-white">{title}</AlertDialog.Title>
             <AlertDialog.Description className="mt-2 text-sm text-slate-400">{description}</AlertDialog.Description>
             {error && (
               <p role="alert" className="mt-3 text-sm text-rose-400">

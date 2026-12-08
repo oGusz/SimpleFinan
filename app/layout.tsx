@@ -13,6 +13,7 @@ import { MotionProvider } from '@/components/motion-provider'
 import { NativePushListener } from '@/components/native-push-listener'
 import { QuickAddProvider } from '@/components/quick-add-provider'
 import { ToastProvider } from '@/components/ui/toast'
+import { AstryxProvider } from '@/components/ui/astryx-provider'
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -103,24 +104,26 @@ export default function RootLayout({
       className={`dark bg-background ${geistSans.variable} ${geistMono.variable} ${sora.variable}`}
     >
       <body className="font-sans antialiased">
-        <MotionProvider>
-          <AppModeProvider>
-            <PortfolioProvider>
-              <ToastProvider>
-                <QuickAddProvider>
-                  {/* Antes do conteúdo: com o mesmo z-index, os modais das páginas ficam por cima. */}
-                  <BottomNav />
-                  {children}
-                  <AppLock />
-                  <ConsentPrompt />
-                  <NativePushListener />
-                  <AchievementWatcher />
-                  <AnalyticsGate />
-                </QuickAddProvider>
-              </ToastProvider>
-            </PortfolioProvider>
-          </AppModeProvider>
-        </MotionProvider>
+        <AstryxProvider>
+          <MotionProvider>
+            <AppModeProvider>
+              <PortfolioProvider>
+                <ToastProvider>
+                  <QuickAddProvider>
+                    {/* Antes do conteúdo: com o mesmo z-index, os modais das páginas ficam por cima. */}
+                    <BottomNav />
+                    {children}
+                    <AppLock />
+                    <ConsentPrompt />
+                    <NativePushListener />
+                    <AchievementWatcher />
+                    <AnalyticsGate />
+                  </QuickAddProvider>
+                </ToastProvider>
+              </PortfolioProvider>
+            </AppModeProvider>
+          </MotionProvider>
+        </AstryxProvider>
       </body>
     </html>
   )
