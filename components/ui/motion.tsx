@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { animate, AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { postToNative } from '@/lib/native-bridge'
 
 // Mola curta: rápida o bastante para não atrasar o uso, com um leve assentamento de app nativo.
 export const SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 } as const
@@ -99,6 +100,8 @@ export function CelebrationBurst({ trigger, scale = 1 }: { trigger: number; scal
 export function tapFeedback() {
   if (typeof window === 'undefined') return
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  // No app da loja, o toque vem do próprio aparelho, que é mais suave que a vibração da web.
+  if (postToNative({ type: 'haptic' })) return
   try {
     navigator.vibrate?.(12)
   } catch {
