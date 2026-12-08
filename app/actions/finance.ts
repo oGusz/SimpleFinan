@@ -17,6 +17,7 @@ import {
   transactionsToHistory,
 } from '@/lib/finance-insights'
 import { isGoalColor, isGoalIcon } from '@/lib/goal-style'
+import { loadSalaryPlan, type SalaryPlanData } from '@/lib/salary-server'
 import { hasPremiumAccess } from '@/lib/plans'
 import { buildRecurringRows, monthKey, normalizeBillTitle, type BillSkip } from '@/lib/recurring-bills'
 import { createClient } from '@/lib/supabase/server'
@@ -77,6 +78,8 @@ export interface DashboardData {
   attentionBills: Bill[]
   next30Bills: Bill[]
   failed: { history: boolean; goals: boolean; openFinance: boolean }
+  /** Planejamento do salário do mês atual, para o "vai sobrar" do início; null em outro mês ou se falhar. */
+  salaryPlan: SalaryPlanData | null
 }
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>
@@ -267,43 +270,55 @@ export async function getBillsByMonth(month: number, year: number): Promise<Bill
   const startOfMonth = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0)).toISOString()
   const endOfMonth = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999)).toISOString()
 
-  const { data, error } = await supabase
-    .from('bills')
-    .select('*')
-    .eq('user_id', userId)
-    .gte('due_date', startOfMonth)
-    .lte('due_date', endOfMonth)
-    .order('due_date', { ascending: true })
+  const currentMonth = todayInBrazil().slice(0, 7)
+  const wantsRecurring = target >= currentMonth
 
+  // As três leituras vão juntas: o mês, as recorrentes e as puladas não dependem uma da outra.
+  const [monthResult, recurringResult, skipsResult] = await Promise.all([
+    supabase
+      .from('bills')
+      .select('*')
+      .eq('user_id', userId)
+      .gte('due_date', startOfMonth)
+      .lte('due_date', endOfMonth)
+      .order('due_date', { ascending: true }),
+    wantsRecurring
+      ? fetchAllPages<Bill>((from, to) =>
+          supabase
+            .from('bills')
+            .select('title, amount, due_date, category')
+            .eq('user_id', userId)
+            .eq('is_recurring', true)
+            .order('due_date', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, to),
+        ).then(
+          (rows) => ({ rows, error: null as unknown }),
+          (error: unknown) => ({ rows: [] as Bill[], error }),
+        )
+      : Promise.resolve({ rows: [] as Bill[], error: null as unknown }),
+    wantsRecurring
+      ? supabase.from('bill_skips').select('title_key, month').eq('user_id', userId).eq('month', target)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+
+  const { data, error } = monthResult
   if (error) {
     console.error('Erro ao buscar boletos:', error)
     throw new Error('Não foi possível carregar suas contas.')
   }
 
   const bills = (data as Bill[]) || []
-  const currentMonth = todayInBrazil().slice(0, 7)
-  if (target < currentMonth) return bills
+  if (!wantsRecurring) return bills
 
   let toInsert
   try {
-    const recurringRows = await fetchAllPages<Bill>((from, to) =>
-      supabase
-        .from('bills')
-        .select('title, amount, due_date, category')
-        .eq('user_id', userId)
-        .eq('is_recurring', true)
-        .order('due_date', { ascending: true })
-        .order('id', { ascending: true })
-        .range(from, to),
-    )
+    if (recurringResult.error) throw recurringResult.error
+    const recurringRows = recurringResult.rows
     if (recurringRows.length === 0) return bills
 
     // Sem saber o que foi pulado, gerar traria de volta uma conta que a pessoa excluiu.
-    const { data: skips, error: skipsError } = await supabase
-      .from('bill_skips')
-      .select('title_key, month')
-      .eq('user_id', userId)
-      .eq('month', target)
+    const { data: skips, error: skipsError } = skipsResult
     if (skipsError && !isMissingTableError(skipsError)) throw skipsError
 
     toInsert = buildRecurringRows({
@@ -547,52 +562,62 @@ async function getAttentionBills(today: string): Promise<Bill[]> {
   }
 }
 
+async function loadHomeSalaryPlan(bills: Bill[], goalsPromise: Promise<Goal[]>): Promise<SalaryPlanData> {
+  const supabase = await createClient()
+  const userId = await getCurrentUserId(supabase)
+  if (!userId) throw new Error('Usuário não autenticado.')
+  return loadSalaryPlan(supabase, userId, async () => ({ bills, goals: await goalsPromise.catch(() => []) }))
+}
+
 // O Next executa Server Actions em fila: buscar tudo em uma só evita várias idas ao servidor.
 export async function getDashboardData(
   month: number,
   year: number,
   source: 'manual' | 'open_finance' = 'manual',
 ): Promise<DashboardData> {
-  // Em sequência e sem repetir mês: duas leituras simultâneas criariam a recorrente em dobro.
-  const loaded = new Map<string, Bill[]>()
-  const loadMonth = async (targetYear: number, targetMonth: number) => {
-    const key = monthKey(targetYear, targetMonth)
-    const cached = loaded.get(key)
-    if (cached) return cached
-    const rows = await getBillsByMonth(targetMonth, targetYear)
-    loaded.set(key, rows)
-    return rows
-  }
-
+  // Sem repetir mês: duas leituras simultâneas do mesmo mês criariam a recorrente em dobro.
+  // Meses diferentes podem ir juntos, porque cada um só cria as próprias recorrentes.
   const today = todayInBrazil()
   const horizon = addDays(today, NEXT_BILLS_DAYS)
+  const months = new Map<string, { year: number; month: number }>()
+  months.set(monthKey(year, month), { year, month })
+  for (const target of monthsInRange(today, horizon)) months.set(monthKey(target.year, target.month), target)
+  const loadedEntries = await Promise.all(
+    Array.from(months, async ([key, target]) => [key, await getBillsByMonth(target.month, target.year)] as const),
+  )
+  const loaded = new Map(loadedEntries)
 
-  const bills = await loadMonth(year, month)
-  const upcoming: Bill[] = []
-  for (const target of monthsInRange(today, horizon)) {
-    upcoming.push(...(await loadMonth(target.year, target.month)))
-  }
+  const bills = loaded.get(monthKey(year, month)) ?? []
+  const upcoming = monthsInRange(today, horizon).flatMap((target) => loaded.get(monthKey(target.year, target.month)) ?? [])
   const next30Bills = upcoming
     .filter((bill) => {
       const dueDate = bill.due_date.slice(0, 10)
       return String(bill.status).toLowerCase() === 'pending' && dueDate >= today && dueDate <= horizon
     })
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
-  // Depois de criar as recorrentes, para enxergar também as que acabaram de nascer.
-  const attentionBills = await getAttentionBills(today)
 
-  const [historyResult, goalsResult, openFinanceResult] = await Promise.allSettled([
-    getHistoricalCashFlow(),
-    getGoals(),
-    source === 'open_finance' ? getOpenFinanceData(month, year) : Promise.resolve(null),
+  // Tudo o que vem depois de criar as recorrentes vai junto: as contas em atenção enxergam as que acabaram de nascer.
+  const goalsPromise = getGoals()
+  const isCurrentMonth = monthKey(year, month) === today.slice(0, 7)
+  const [attentionBills, [historyResult, goalsResult, openFinanceResult, salaryResult]] = await Promise.all([
+    getAttentionBills(today),
+    Promise.allSettled([
+      getHistoricalCashFlow(),
+      goalsPromise,
+      source === 'open_finance' ? getOpenFinanceData(month, year) : Promise.resolve(null),
+      // O "vai sobrar" do início vem junto, com as contas e metas já lidas: sem outra ida ao servidor.
+      isCurrentMonth ? loadHomeSalaryPlan(bills, goalsPromise) : Promise.resolve(null),
+    ]),
   ])
+  if (salaryResult.status === 'rejected') console.error('Falha no planejamento do salário no painel:', salaryResult.reason)
+  const salaryPlan = salaryResult.status === 'fulfilled' ? salaryResult.value : null
 
   for (const result of [historyResult, goalsResult, openFinanceResult]) {
     if (result.status === 'rejected') console.error('Falha em um bloco do painel:', result.reason)
   }
 
   const goals = goalsResult.status === 'fulfilled' ? goalsResult.value : null
-  const base = { attentionBills, next30Bills }
+  const base = { attentionBills, next30Bills, salaryPlan }
 
   if (openFinanceResult.status === 'rejected') {
     return {

@@ -1,4 +1,4 @@
-import posthog from 'posthog-js'
+import type { PostHog } from 'posthog-js'
 import { safeGet, safeRemove, safeSet } from '@/lib/safe-storage'
 import { createClient } from '@/lib/supabase/client'
 
@@ -16,9 +16,15 @@ const isConsent = (value: unknown): value is AnalyticsConsent => value === 'gran
 const listeners = new Set<() => void>()
 let currentUserId: string | null = null
 
-const isActive = () => typeof window !== 'undefined' && posthog.__loaded
+// O PostHog (~120 KB) só é baixado depois da permissão, para não pesar a abertura do app.
+let posthog: PostHog | null = null
+let loading: Promise<PostHog | null> | null = null
+// Eventos pedidos enquanto o script ainda baixa; saem assim que ele carregar.
+let queued: PendingEvent[] = []
 
-type PosthogOptions = NonNullable<Parameters<typeof posthog.init>[1]>
+const isActive = () => typeof window !== 'undefined' && !!posthog?.__loaded
+
+type PosthogOptions = NonNullable<Parameters<PostHog['init']>[1]>
 let pendingInit: { token: string; options: PosthogOptions } | null = null
 
 /**
@@ -30,9 +36,22 @@ export function configureAnalytics(token: string, options: PosthogOptions) {
   applyStoredAnalyticsConsent()
 }
 
-function startPosthog() {
-  if (isActive() || !pendingInit || typeof window === 'undefined') return
-  posthog.init(pendingInit.token, pendingInit.options)
+function loadPosthog(): Promise<PostHog | null> {
+  if (posthog?.__loaded) return Promise.resolve(posthog)
+  if (!pendingInit || typeof window === 'undefined') return Promise.resolve(null)
+  const init = pendingInit
+  loading ??= import('posthog-js')
+    .then(({ default: client }) => {
+      if (!client.__loaded) client.init(init.token, init.options)
+      posthog = client
+      return client
+    })
+    .catch((error) => {
+      console.warn('Não foi possível carregar as métricas.', error)
+      loading = null
+      return null
+    })
+  return loading
 }
 
 export function getAnalyticsConsent(): AnalyticsConsent | null {
@@ -48,20 +67,36 @@ export function subscribeAnalyticsConsent(listener: () => void) {
 }
 
 function applyToPosthog(granted: boolean) {
-  if (granted) startPosthog()
-  if (!isActive()) return
-  try {
-    if (granted) {
-      posthog.opt_in_capturing({ captureEventName: false })
-      posthog.startSessionRecording()
-      if (currentUserId) posthog.identify(currentUserId)
-    } else {
-      posthog.stopSessionRecording()
-      posthog.opt_out_capturing()
+  if (!granted) {
+    queued = []
+    if (!isActive()) return
+    try {
+      posthog!.stopSessionRecording()
+      posthog!.opt_out_capturing()
+    } catch (error) {
+      console.warn('Não foi possível aplicar a escolha de métricas.', error)
     }
-  } catch (error) {
-    console.warn('Não foi possível aplicar a escolha de métricas.', error)
+    return
   }
+  void loadPosthog().then((client) => {
+    // A escolha pode ter mudado enquanto o script baixava.
+    if (!client || !isAnalyticsEnabled()) return
+    try {
+      client.opt_in_capturing({ captureEventName: false })
+      client.startSessionRecording()
+      if (currentUserId) client.identify(currentUserId)
+      const events = queued
+      queued = []
+      for (const { event, properties } of events) client.capture(event, properties)
+    } catch (error) {
+      console.warn('Não foi possível aplicar a escolha de métricas.', error)
+    }
+  })
+}
+
+function capture(event: string, properties?: Record<string, string | number | boolean>) {
+  if (isActive()) posthog!.capture(event, properties)
+  else if (pendingInit && queued.length < 20) queued.push({ event, properties })
 }
 
 function storeChoice(choice: AnalyticsConsent) {
@@ -117,7 +152,7 @@ function reconcileConsent(accountChoice: unknown) {
 
 /** Nunca envie valores, nomes de contas ou e-mail nas propriedades. */
 export function track(event: string, properties?: Record<string, string | number | boolean>) {
-  if (isActive() && isAnalyticsEnabled()) posthog.capture(event, properties)
+  if (isAnalyticsEnabled()) capture(event, properties)
 }
 
 type PendingEvent = { event: string; properties?: Record<string, string | number | boolean> }
@@ -145,22 +180,23 @@ function flushPendingEvents() {
   if (!consent) return
   const events = readPendingEvents()
   safeRemove(PENDING_EVENTS_KEY)
-  if (consent !== 'granted' || !isActive()) return
-  for (const { event, properties } of events) posthog.capture(event, properties)
+  if (consent !== 'granted') return
+  for (const { event, properties } of events) capture(event, properties)
 }
 
 export function identifyUser(userId: string) {
   currentUserId = userId
-  if (isActive() && isAnalyticsEnabled()) posthog.identify(userId)
+  if (isActive() && isAnalyticsEnabled()) posthog!.identify(userId)
 }
 
 export function resetAnalytics() {
   currentUserId = null
   safeRemove(CONSENT_KEY)
   safeRemove(PENDING_KEY)
+  queued = []
   if (isActive()) {
-    posthog.stopSessionRecording()
-    posthog.reset()
+    posthog!.stopSessionRecording()
+    posthog!.reset()
   }
   listeners.forEach((listener) => listener())
 }
