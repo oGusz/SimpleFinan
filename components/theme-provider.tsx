@@ -31,9 +31,28 @@ function readResolvedFromDom(): ResolvedTheme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
 }
 
+/**
+ * Desliga as transições de cor por um quadro durante a troca. Sem isso, cada botão anima das cores
+ * do tema antigo para as do novo e pisca (fundo claro com letra clara) antes de assentar.
+ */
+function withoutTransitions(apply: () => void) {
+  const style = document.createElement('style')
+  style.textContent = '*,*::before,*::after{transition:none!important}'
+  document.head.appendChild(style)
+  apply()
+  // Força o navegador a calcular os estilos novos antes de devolver as transições.
+  void window.getComputedStyle(document.body).opacity
+  requestAnimationFrame(() => requestAnimationFrame(() => style.remove()))
+}
+
 /** Aplica o tema no <html> e na cor da barra do sistema. */
 function applyTheme(resolved: ResolvedTheme) {
   const root = document.documentElement
+  if (root.dataset.theme === resolved) return writeTheme(root, resolved)
+  withoutTransitions(() => writeTheme(root, resolved))
+}
+
+function writeTheme(root: HTMLElement, resolved: ResolvedTheme) {
   root.dataset.theme = resolved
   root.classList.toggle('dark', resolved === 'dark')
   root.style.colorScheme = resolved
@@ -71,6 +90,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setPreference = useCallback((next: ThemePreference) => {
     safeSet(THEME_KEY, next)
+    // Troca o tema já no toque, junto com o botão escolhido, em vez de um quadro depois no efeito.
+    const nextResolved = resolveTheme(next, window.matchMedia?.(DARK_QUERY)?.matches ?? true)
+    applyTheme(nextResolved)
+    setResolved(nextResolved)
     setPreferenceState(next)
   }, [])
 
