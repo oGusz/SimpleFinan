@@ -116,7 +116,7 @@ export function OnboardingChecklist({
                 <>
                   <span
                     className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                      step.done ? 'border-emerald-500 bg-emerald-500 text-slate-950' : 'border-slate-600'
+                      step.done ? 'border-emerald-500 bg-emerald-500 text-on-accent' : 'border-slate-600'
                     }`}
                   >
                     {step.done && <Check className="size-3" strokeWidth={3} aria-hidden="true" />}

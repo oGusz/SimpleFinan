@@ -404,7 +404,7 @@ export default function PlanosPage() {
                       isSelected ? 'border-emerald-400 bg-emerald-500' : 'border-slate-500'
                     }`}
                   >
-                    {isSelected && <Check className="h-3 w-3 text-slate-950" />}
+                    {isSelected && <Check className="h-3 w-3 text-on-accent" />}
                   </span>
                 </button>
               )

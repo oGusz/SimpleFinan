@@ -10,7 +10,7 @@ export function RequirementItem({ met, label }: { met: boolean; label: string })
       <span
         aria-hidden="true"
         className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
-          met ? 'border-emerald-500 bg-emerald-500 text-slate-950' : 'border-slate-700'
+          met ? 'border-emerald-500 bg-emerald-500 text-on-accent' : 'border-slate-700'
         }`}
       >
         {met && <Check className="h-3 w-3" strokeWidth={3} />}

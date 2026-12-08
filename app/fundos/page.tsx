@@ -442,7 +442,7 @@ export default function FundosPage() {
                 onClick={() => setRange(option.value)}
                 aria-pressed={range === option.value}
                 className={`min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-semibold ${
-                  range === option.value ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                  range === option.value ? 'bg-emerald-500 text-on-accent' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {option.label}

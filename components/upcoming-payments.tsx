@@ -85,7 +85,7 @@ function ReadOnlyMark({ bill }: { bill: Bill }) {
   return (
     <span className="flex size-11 shrink-0 items-center justify-center" aria-hidden="true">
       {isSettledBill(bill.status) ? (
-        <span className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-slate-950">
+        <span className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-on-accent">
           <Check className="size-3.5 stroke-[3]" />
         </span>
       ) : bill.status === 'unconfirmed' ? (
@@ -444,7 +444,7 @@ export function UpcomingPayments({
                               transition={{ duration: 0.35, ease: 'easeOut' }}
                               className={`flex size-6 items-center justify-center rounded-full transition-colors group-active:scale-90 ${
                                 isPaid
-                                  ? 'bg-emerald-500 text-slate-950'
+                                  ? 'bg-emerald-500 text-on-accent'
                                   : 'border-2 border-slate-600 group-hover:border-emerald-500'
                               }`}
                             >
