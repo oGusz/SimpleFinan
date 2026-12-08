@@ -25,17 +25,25 @@ ${body}
 </div>`
 }
 
-export function billReminderEmail(bills: { title?: string; amount: number; due_date: string }[], appUrl: string) {
+export function billReminderEmail(
+  bills: { title?: string; amount: number; due_date: string }[],
+  appUrl: string,
+  today?: string,
+) {
+  const isToday = (bill: { due_date: string }) => today !== undefined && bill.due_date.slice(0, 10) === today
   const items = bills
     .map((bill) => {
       const [year, month, day] = bill.due_date.slice(0, 10).split('-')
-      return `<li>${escapeHtml(bill.title || 'Conta')}: ${money(Number(bill.amount) || 0)}, vence em ${day}/${month}/${year}</li>`
+      const when = isToday(bill) ? '<strong>vence hoje</strong>' : `vence em ${day}/${month}/${year}`
+      return `<li>${escapeHtml(bill.title || 'Conta')}: ${money(Number(bill.amount) || 0)}, ${when}</li>`
     })
     .join('')
 
+  const allToday = bills.length > 0 && bills.every(isToday)
+  const verb = allToday ? 'vencendo hoje' : 'vencendo'
   return {
-    subject: bills.length === 1 ? 'Você tem uma conta vencendo' : `Você tem ${bills.length} contas vencendo`,
-    html: layout('Contas para os próximos dias', `<ul>${items}</ul>`, appUrl),
+    subject: bills.length === 1 ? `Você tem uma conta ${verb}` : `Você tem ${bills.length} contas ${verb}`,
+    html: layout(allToday ? 'Contas que vencem hoje' : 'Contas para os próximos dias', `<ul>${items}</ul>`, appUrl),
   }
 }
 
